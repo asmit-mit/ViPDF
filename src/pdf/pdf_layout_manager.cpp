@@ -65,7 +65,7 @@ void PDFLayoutManager::setPagePosDirty() {
 }
 
 void PDFLayoutManager::panCurrentPage(sf::Vector2f delta) {
-  if (std::abs(delta.x) < epsilon_) {
+  if (std::abs(delta.y) >= epsilon_) {
     anchor_page_pos_before_scroll_ = pages_[anchor_page_].getPosition();
     scrolled_ = true;
   }
