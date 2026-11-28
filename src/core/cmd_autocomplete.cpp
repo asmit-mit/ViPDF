@@ -181,8 +181,8 @@ void CmdAutocomplete::getFileCmp(
 
   auto slash = resolved.rfind('/');
   if (slash == std::string::npos) {
-    dir = ".";
-    prefix = resolved;
+    dir = "./";
+    prefix = resolved == "." ? "" : resolved;
   } else {
     dir = resolved.substr(0, slash + 1);
     prefix = resolved.substr(slash + 1);
