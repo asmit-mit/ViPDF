@@ -345,10 +345,10 @@ void DocumentView::execute(const core::InputCmd<DocumentAction> &cmd) {
     panBy({0.f, -scroll_dist_ * n});
     break;
   case DocumentAction::HalfPageUp:
-    panBy({0.f, window_size_.y * 0.5f * n});
+    panBy({0.f, getAnchorPageHeight() * 0.5f * n});
     break;
   case DocumentAction::HalfPageDown:
-    panBy({0.f, -window_size_.y * 0.5f * n});
+    panBy({0.f, -getAnchorPageHeight() * 0.5f * n});
     break;
 
   case DocumentAction::PrevPage:
@@ -866,6 +866,14 @@ void DocumentView::registerKeybindings() {
 
 bool DocumentView::canWorkWithDocument() const {
   return document_.isOpen() && !document_.needsAuth();
+}
+
+float DocumentView::getAnchorPageHeight() const {
+  const auto state = view_controller_.getState();
+  const auto size = scheduler_.getPageSize(
+      {layout_manager_.getAnchorPage(), state.zoom, state.rotate, recolor_}
+  );
+  return static_cast<float>(size.y);
 }
 
 sf::Vector2f DocumentView::getSearchResultPos(std::size_t anchor_page) const {

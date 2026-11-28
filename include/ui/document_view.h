@@ -107,6 +107,7 @@ private:
   void registerKeybindings();
   bool canWorkWithDocument() const;
 
+  float getAnchorPageHeight() const;
   sf::Vector2f getSearchResultPos(std::size_t anchor_page) const;
   sf::Vector2f getPageOffsetFromCenter(std::size_t page_idx) const;
   void renderRequestedPages();
