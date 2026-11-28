@@ -40,6 +40,8 @@ DocumentView::DocumentView(
   selecting_ = false;
   focus_update_ = false;
 
+  scroll_velocity_ = {0.f, 0.f};
+
   registerKeybindings();
   registerEvents();
 }
@@ -121,6 +123,9 @@ void DocumentView::update() {
   // set base positions for anchor pages and neighbors
   // (after page switching, or window size change)
   layout_manager_.setInitialPagePos(view_state);
+
+  // apply momentum on scrolling
+  applyScrollMomentum();
 
   // request for page panning for new search result focus
   if (search_controller_.isSearchPosDirty()) {
@@ -313,14 +318,16 @@ bool DocumentView::getAndConsumeDrawFlag() {
 }
 
 void DocumentView::handleScroll(const sf::Event::MouseWheelScrolled &scroll) {
+  const float impulse = scroll.delta * scroll_dist_ * momentum_friction_ * momentum_gain_;
+
   if (scroll.wheel == sf::Mouse::Wheel::Vertical) {
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl))
       zoomBy(scroll.delta * config_.delta_zoom);
     else
-      panBy({0.f, scroll.delta * scroll_dist_});
+      addScrollImpulse({0.f, impulse});
   } else if (scroll.wheel == sf::Mouse::Wheel::Horizontal) {
-    panBy({scroll.delta * scroll_dist_, 0.f});
+    addScrollImpulse({impulse, 0.f});
   }
 }
 
@@ -1027,6 +1034,40 @@ void DocumentView::releaseOutOfWindowPages(
   }
 }
 
+void DocumentView::addScrollImpulse(sf::Vector2f impulse) {
+  if (impulse.x * scroll_velocity_.x < 0.f)
+    scroll_velocity_.x = 0.f;
+  if (impulse.y * scroll_velocity_.y < 0.f)
+    scroll_velocity_.y = 0.f;
+  scroll_velocity_ += impulse;
+}
+
+void DocumentView::applyScrollMomentum() {
+  const float dt = std::min(momentum_clock_.restart().asSeconds(), 0.05f);
+
+  if (scroll_velocity_ == sf::Vector2f{0.f, 0.f})
+    return;
+
+  if (pending_page_scroll_ && scroll_to_ != ScrollTo::PAN) {
+    scroll_velocity_ = {0.f, 0.f};
+    return;
+  }
+
+  const float decay = std::exp(-momentum_friction_ * dt);
+  const sf::Vector2f step = scroll_velocity_ * ((1.f - decay) / momentum_friction_);
+  scroll_velocity_ *= decay;
+
+  const float speed_sq = scroll_velocity_.x * scroll_velocity_.x +
+                         scroll_velocity_.y * scroll_velocity_.y;
+  if (speed_sq < momentum_min_speed_ * momentum_min_speed_)
+    scroll_velocity_ = {0.f, 0.f};
+
+  if (pending_page_scroll_)
+    *pending_page_scroll_ += step;
+  else
+    panBy(step);
+}
+
 void DocumentView::resetView() {
   if (!canWorkWithDocument())
     return;
@@ -1040,6 +1081,8 @@ void DocumentView::resetView() {
     pages_[i].setPageShapeSize({width, height});
   }
   pages_.shrink_to_fit();
+
+  scroll_velocity_ = {0.f, 0.f};
 
   layout_manager_.reset();
   layout_manager_.setPageWithMaxWidth(document_.pageWithMaxWidth());

@@ -110,13 +110,16 @@ private:
   float getAnchorPageHeight() const;
   sf::Vector2f getSearchResultPos(std::size_t anchor_page) const;
   sf::Vector2f getPageOffsetFromCenter(std::size_t page_idx) const;
-  void renderRequestedPages();
 
+  void renderRequestedPages();
   void requestVisiblePages(std::size_t page_idx, float zoom, int rotate, bool recolor);
   PageRange computeVisibleRange(std::size_t anchor, float zoom, int rotate) const;
   PageRange computeRetainedRange(PageRange visible) const;
   void
   releaseOutOfWindowPages(PageRange visible, PageRange retained, const pdf::PDFRenderKey &target);
+
+  void addScrollImpulse(sf::Vector2f impulse);
+  void applyScrollMomentum();
 
   void resetView();
 
@@ -177,6 +180,11 @@ private:
   std::optional<PageRange> kept_range_;
 
   ScrollTo scroll_to_;
+  sf::Vector2f scroll_velocity_;
+  sf::Clock momentum_clock_;
+  static constexpr float momentum_gain_ = 2.f;
+  static constexpr float momentum_friction_ = 8.f;
+  static constexpr float momentum_min_speed_ = 10.f;
 
   static constexpr float scroll_dist_ = 40.f;
   static constexpr int prefetch_count_ = 2;
