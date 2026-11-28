@@ -318,7 +318,7 @@ bool DocumentView::getAndConsumeDrawFlag() {
 }
 
 void DocumentView::handleScroll(const sf::Event::MouseWheelScrolled &scroll) {
-  const float impulse = scroll.delta * scroll_dist_ * momentum_friction_ * momentum_gain_;
+  const float impulse = scroll.delta * 40.f * momentum_friction_ * momentum_gain_;
 
   if (scroll.wheel == sf::Mouse::Wheel::Vertical) {
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
@@ -337,19 +337,20 @@ void DocumentView::execute(const core::InputCmd<DocumentAction> &cmd) {
   const std::size_t anchor_page = layout_manager_.getAnchorPage();
   const std::size_t last_page = document_.pageCount() - 1;
   const auto rotate = view_controller_.getState().rotate;
+  const float scroll_dist = config_.delta_scroll * window_size_.y;
 
   switch (cmd.action) {
   case DocumentAction::PanLeft:
-    panBy({scroll_dist_ * n, 0.f});
+    panBy({scroll_dist * n, 0.f});
     break;
   case DocumentAction::PanRight:
-    panBy({-scroll_dist_ * n, 0.f});
+    panBy({-scroll_dist * n, 0.f});
     break;
   case DocumentAction::PanUp:
-    panBy({0.f, scroll_dist_ * n});
+    panBy({0.f, scroll_dist * n});
     break;
   case DocumentAction::PanDown:
-    panBy({0.f, -scroll_dist_ * n});
+    panBy({0.f, -scroll_dist * n});
     break;
   case DocumentAction::HalfPageUp:
     panBy({0.f, getAnchorPageHeight() * 0.5f * n});

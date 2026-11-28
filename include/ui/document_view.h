@@ -186,7 +186,6 @@ private:
   static constexpr float momentum_friction_ = 8.f;
   static constexpr float momentum_min_speed_ = 10.f;
 
-  static constexpr float scroll_dist_ = 40.f;
   static constexpr int prefetch_count_ = 2;
 };
 

@@ -117,6 +117,7 @@ void ConfigReader::loadConfig() {
   config_.recolor_dark = get_color("recolor", "dark", config_.recolor_dark);
 
   config_.delta_zoom = get_float("general", "delta_zoom", config_.delta_zoom);
+  config_.delta_scroll = get_float("general", "delta_scroll", config_.delta_scroll);
   config_.page_cache_size =
       std::max(MIN_CACHE_SIZE, get_size("general", "page_cache_size", config_.page_cache_size));
   config_.thread_count =

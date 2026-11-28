@@ -56,6 +56,7 @@ struct Config {
   uint32_t highlight_color_5 = 0x33d17a; // #33d17a
 
   float delta_zoom = 0.1f;
+  float delta_scroll = 0.1f;
   std::size_t page_cache_size = 15;
   std::size_t thread_count = 5;
 

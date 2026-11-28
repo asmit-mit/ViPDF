@@ -59,7 +59,18 @@ Without a portal, ViPDF still works normally, but `:print` and link opening will
 
 ## Installation
 
-### 1. Install dependencies
+### Option 1: Flatpak
+
+Download `vipdf.flatpak` from the [latest release](https://github.com/asmit-mit/ViPDF/releases/latest), then run:
+
+```sh
+flatpak install --user vipdf.flatpak
+flatpak run io.github.asmit_mit.ViPDF
+```
+
+### Option 2: Build from source
+
+#### 1. Install dependencies
 
 **Fedora**
 
@@ -73,7 +84,7 @@ sudo dnf install -y gcc-c++ meson ninja-build cmake git pkgconf-pkg-config \
 sudo dnf install -y xdg-desktop-portal xdg-desktop-portal-gtk
 ```
 
-### 2. Build and install
+#### 2. Build and install
 
 ```sh
 git clone https://github.com/asmit-mit/ViPDF.git
@@ -296,6 +307,7 @@ dark = 0xebdbb2
 
 [general]
 delta_zoom = 0.1
+delta_scroll = 0.1
 page_cache_size = 15
 thread_count = 5
 
