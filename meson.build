@@ -1,7 +1,7 @@
 project(
   'vipdf',
   'cpp',
-  version: '0.2.2',
+  version: '0.2.3',
   meson_version: '>= 0.58.0',
   default_options: [
     'cpp_std=c++23',

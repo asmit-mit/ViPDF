@@ -570,7 +570,13 @@ void DocumentView::onOpenDocument(const std::string &filepath) {
     bookmark_manager_.setDocumentPath(absolute_path);
   } catch (const std::runtime_error &e) {
     scheduler_.resume();
-    onCloseDocument();
+    resetView();
+    document_.closeDocument();
+    bookmark_manager_.resetPath();
+    draw_flag_ = true;
+    event_bus_.emit("statusbar.pdf_path", std::string("[No document open]"));
+    event_bus_
+        .emit("statusbar.page_state", std::make_pair(static_cast<std::size_t>(0), static_cast<std::size_t>(0)));
     event_bus_.emit("notification.msg", std::string(e.what()));
   }
 

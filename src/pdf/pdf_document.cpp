@@ -69,15 +69,18 @@ bool PDFDocument::authenticate(const std::string &password) {
 }
 
 void PDFDocument::closeDocument() {
+  pages_.clear();
+
   if (doc_) {
     fz_drop_document(ctx_, doc_);
     doc_ = nullptr;
   }
 
+  fz_empty_store(ctx_);
+
   requires_password_ = false;
   page_count_ = 0;
   page_with_max_width_ = 0;
-  pages_.clear();
 }
 
 void PDFDocument::reloadDocument() {
