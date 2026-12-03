@@ -2,13 +2,28 @@
 
 #include "core/global_marks.h"
 #include "ui/document_view.h"
-#include "ui/external_link_dialog.h"
 #include "utils/constants.h"
 #include "utils/filesystem.h"
 #include "utils/general.h"
 #include <clip.h>
 
 namespace fs = std::filesystem;
+
+namespace {
+
+std::string normalize(const std::string &s) {
+  const auto begin = s.find_first_not_of(" \t\r\n");
+  if (begin == std::string::npos)
+    return "";
+  const auto end = s.find_last_not_of(" \t\r\n");
+  std::string out = s.substr(begin, end - begin + 1);
+  std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
+    return static_cast<char>(std::tolower(c));
+  });
+  return out;
+}
+
+} // namespace
 
 App::App()
     : asset_dir_(utils::assetDir()), state_dir_(prepareState(asset_dir_)),
@@ -48,9 +63,48 @@ App::App()
       cmdline_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       cmdline_completions_(font_library_, glyph_atlas_, font_regular_, font_italic_, utils::TEXT_SIZE),
       external_link_dialog_(
-          font_regular_, font_bold_, event_bus_, external_link_textbox_, config_reader_.getConfig()
+          font_regular_,
+          font_bold_,
+          event_bus_,
+          external_link_textbox_,
+          config_reader_.getConfig(),
+          {
+              .focus = ui::UIElements::ExternalLinkDialog,
+              .title = "Warning! External Link",
+              .title_bold = true,
+              .message_prefix = "Do you want to visit: ",
+              .message_suffix = "? [Y/n]",
+              .payload_event = "link.open_external",
+              .onSubmit =
+                  [](const std::string &input) {
+                    const auto a = normalize(input);
+                    if (a == "y" || a == "yes")
+                      return ui::InputDialog::Outcome::Accept;
+                    if (a == "n" || a == "no")
+                      return ui::InputDialog::Outcome::Dismiss;
+                    return ui::InputDialog::Outcome::Retry;
+                  },
+              .onAccept = [](core::EventBus &bus,
+                             const std::string &,
+                             const std::string &url) { bus.emit("dbus.open_link", url); },
+          }
       ),
-      password_dialog_(font_bold_, event_bus_, password_dialog_textbox_, config_reader_.getConfig()),
+      password_dialog_(
+          font_regular_,
+          font_bold_,
+          event_bus_,
+          password_dialog_textbox_,
+          config_reader_.getConfig(),
+          {
+              .focus = ui::UIElements::PasswordDialog,
+              .title = "Enter password:",
+              .mask = true,
+              .onAccept = [](core::EventBus &bus,
+                             const std::string &input,
+                             const std::string &) { bus.emit("password.submit", input); },
+              .onCancel = [](core::EventBus &bus) { bus.emit("cmd.close_document", true); },
+          }
+      ),
       cmdline_(
           font_regular_,
           event_bus_,

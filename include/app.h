@@ -21,9 +21,8 @@
 #include "graphics/glyph_atlas.h"
 #include "ui/cmdline.h"
 #include "ui/document_view.h"
-#include "ui/external_link_dialog.h"
+#include "ui/input_dialog.h"
 #include "ui/notifications.h"
-#include "ui/password_dialog.h"
 #include "ui/statusbar.h"
 #include "ui/ui_elements.h"
 
@@ -89,8 +88,8 @@ private:
   ui::Textbox cmdline_textbox_;
   ui::Completions cmdline_completions_;
 
-  ui::ExternalLinkDialog external_link_dialog_;
-  ui::PasswordDialog password_dialog_;
+  ui::InputDialog external_link_dialog_;
+  ui::InputDialog password_dialog_;
   ui::Cmdline cmdline_;
   ui::DocumentView document_view_;
   ui::Statusbar statusbar_;
