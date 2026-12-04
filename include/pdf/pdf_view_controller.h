@@ -41,12 +41,12 @@ private:
   sf::Clock scale_rot_update_timer_;
   sf::Vector2f window_size_;
 
-  bool pending_page_update_;
-  bool sync_state_dirty_;
+  bool pending_page_update_{false};
+  bool sync_state_dirty_{false};
 
-  static constexpr float scale_rot_debounce_ms_ = 200.f;
-  static constexpr float min_zoom_ = 0.2f;
-  static constexpr float max_zoom_ = 5.f;
+  static constexpr sf::Time SCALE_ROT_DEBOUNCE_MS_{sf::milliseconds(200)};
+  static constexpr float MIN_ZOOM_{0.2f};
+  static constexpr float MAX_ZOOM_{5.f};
 };
 
 } // namespace pdf

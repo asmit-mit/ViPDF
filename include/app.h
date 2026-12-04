@@ -103,14 +103,14 @@ private:
 
   std::optional<std::string> pending_open_;
 
-  bool force_redraw_ = true;
+  bool force_redraw_{true};
   sf::Clock activity_clock_;
 
-  static constexpr int active_grace_ms_ = 300;
-  static constexpr int idle_wait_ms_ = 30;
-  static constexpr int busy_sleep_ms_ = 4;
+  static constexpr sf::Time ACTIVE_GRACE_MS_{sf::milliseconds(300)};
+  static constexpr sf::Time IDLE_WAIT_MS_{sf::milliseconds(30)};
+  static constexpr sf::Time BUSY_SLEEP_MS_{sf::milliseconds(4)};
 
-  const unsigned int res_x_ = 640;
-  const unsigned int res_y_ = 480;
-  const unsigned int fps_ = 60;
+  static constexpr unsigned int RES_X_{640};
+  static constexpr unsigned int RES_Y_{480};
+  static constexpr unsigned int FPS_{60};
 };

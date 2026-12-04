@@ -10,20 +10,15 @@ Completions::Completions(
     const graphics::FontLibrary &font_lib,
     graphics::GlyphAtlas &glyph_atlas,
     const sf::Font &cmd_font,
-    const sf::Font &desc_font,
-    int font_size
+    const sf::Font &desc_font
 )
     : cmd_font_(cmd_font), desc_font_(desc_font) {
-  list_dirty_ = false;
-  visible_ = false;
-  first_visible_ = 0;
-  selected_ = 0;
   selected_has_desc_ = false;
 
-  for (std::size_t i = 0; i < max_list_items_; i++) {
-    display_cmd_list_.emplace_back(font_lib, glyph_atlas, font_size);
+  for (std::size_t i = 0; i < MAX_LIST_ITEMS_; i++) {
+    display_cmd_list_.emplace_back(font_lib, glyph_atlas, utils::TEXT_SIZE);
     display_cmd_list_[i].setBold();
-    display_desc_list_.emplace_back(desc_font_, "", font_size);
+    display_desc_list_.emplace_back(desc_font_, "", utils::TEXT_SIZE);
   }
 }
 
@@ -35,7 +30,7 @@ void Completions::draw(sf::RenderTarget &window) const {
   if (selected_has_desc_)
     window.draw(selected_desc_area_);
 
-  const std::size_t visible = std::min(max_list_items_, completions_.size() - first_visible_);
+  const std::size_t visible = std::min(MAX_LIST_ITEMS_, completions_.size() - first_visible_);
   for (std::size_t row = 0; row < visible; ++row) {
     window.draw(display_cmd_list_[row]);
     window.draw(display_desc_list_[row]);
@@ -46,7 +41,7 @@ void Completions::update() {
   if (!visible_)
     return;
 
-  const std::size_t last = std::min(first_visible_ + max_list_items_, completions_.size());
+  const std::size_t last = std::min(first_visible_ + MAX_LIST_ITEMS_, completions_.size());
   const std::size_t count = last - first_visible_;
 
   display_area_.setSize({window_size_.x, count * utils::CMDLINE_HEIGHT});
@@ -140,7 +135,7 @@ void Completions::setCompletionList(std::vector<core::CmdAutocompleteItem> list)
   clear();
   completions_ = std::move(list);
 
-  float height = std::min(max_list_items_, completions_.size()) * utils::CMDLINE_HEIGHT;
+  float height = std::min(MAX_LIST_ITEMS_, completions_.size()) * utils::CMDLINE_HEIGHT;
   display_area_.setSize({window_size_.x, height});
 
   list_dirty_ = true;
@@ -161,8 +156,8 @@ void Completions::moveUp() {
   draw_flag_ = true;
   if (selected_ == 0) {
     selected_ = completions_.size() - 1;
-    if (completions_.size() > max_list_items_)
-      first_visible_ = completions_.size() - max_list_items_;
+    if (completions_.size() > MAX_LIST_ITEMS_)
+      first_visible_ = completions_.size() - MAX_LIST_ITEMS_;
     else
       first_visible_ = 0;
 
@@ -190,7 +185,7 @@ void Completions::moveDown() {
   }
 
   selected_++;
-  if (selected_ >= first_visible_ + max_list_items_) {
+  if (selected_ >= first_visible_ + MAX_LIST_ITEMS_) {
     list_dirty_ = true;
     first_visible_++;
   }

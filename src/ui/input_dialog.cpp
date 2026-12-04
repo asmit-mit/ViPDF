@@ -18,10 +18,8 @@ InputDialog::InputDialog(
     Spec spec
 )
     : event_bus_(event_bus), spec_(std::move(spec)),
-      title_text_(spec_.title_bold ? font_bold : font_regular, spec_.title, 16),
-      message_text_(font_regular, "", 14), textbox_(textbox) {
-  visible_ = false;
-
+      title_text_(spec_.title_bold ? font_bold : font_regular, spec_.title, utils::TEXT_SIZE),
+      message_text_(font_regular, "", utils::TEXT_SIZE - 2), textbox_(textbox) {
   title_text_.setFillColor(utils::hexToRGB(config.dialog_heading_text_color));
   if (spec_.title_bold)
     title_text_.setStyle(sf::Text::Bold);
@@ -32,12 +30,12 @@ InputDialog::InputDialog(
   display_area_.setFillColor(utils::hexToRGB(config.dialog_background_color));
   display_area_.setOutlineColor(utils::hexToRGB(config.dialog_outline_color));
   display_area_.setOutlineThickness(-utils::OUTLINE_THICKNESS);
-  display_area_.setSize({dialog_width_, dialog_height_});
+  display_area_.setSize({DIALOG_WIDTH_, dialog_height_});
 
   input_bg_.setFillColor(utils::hexToRGB(config.dialog_textbox_background_color));
   input_bg_.setOutlineColor(utils::hexToRGB(config.dialog_textbox_outline_color));
   input_bg_.setOutlineThickness(-utils::OUTLINE_THICKNESS);
-  input_bg_.setSize({dialog_width_ - 2.f * outer_padding_, input_height_});
+  input_bg_.setSize({DIALOG_WIDTH_ - 2.f * OUTER_PADDING_, INPUT_HEIGHT_});
 
   textbox_.setCursorSize({2.f, 20.f});
   textbox_.setMask(spec_.mask);
@@ -71,7 +69,7 @@ InputDialog::InputDialog(
 void InputDialog::setPayload(const std::string &payload) {
   payload_ = payload;
 
-  const float max_width = dialog_width_ - 2.f * outer_padding_;
+  const float max_width = DIALOG_WIDTH_ - 2.f * OUTER_PADDING_;
   const std::string &prefix = spec_.message_prefix;
   const std::string &suffix = spec_.message_suffix;
   constexpr std::size_t extra_trim = 5;
@@ -109,10 +107,10 @@ void InputDialog::computeLayout() {
                                    ))
                                  : 0.f;
 
-  dialog_height_ = outer_padding_ + title_height_;
+  dialog_height_ = OUTER_PADDING_ + title_height_;
   if (has_message_)
-    dialog_height_ += row_gap_ + message_height_;
-  dialog_height_ += row_gap_ + input_height_ + outer_padding_;
+    dialog_height_ += ROW_GAP_ + message_height_;
+  dialog_height_ += ROW_GAP_ + INPUT_HEIGHT_ + OUTER_PADDING_;
 }
 
 void InputDialog::draw(sf::RenderTarget &window) const {
@@ -191,18 +189,18 @@ bool InputDialog::getAndConsumeDrawFlag() {
 void InputDialog::onResize(const sf::Vector2f &size) {
   window_size_ = size;
 
-  const float x = std::round((size.x - dialog_width_) / 2.f);
+  const float x = std::round((size.x - DIALOG_WIDTH_) / 2.f);
   const float y = std::round((size.y - dialog_height_) / 2.f);
   display_area_.setPosition({x, y});
 
-  const float title_y = y + outer_padding_;
-  title_text_.setPosition({x + outer_padding_, title_y});
+  const float title_y = y + OUTER_PADDING_;
+  title_text_.setPosition({x + OUTER_PADDING_, title_y});
 
   if (has_message_)
-    message_text_.setPosition({x + outer_padding_, title_y + title_height_ + row_gap_});
+    message_text_.setPosition({x + OUTER_PADDING_, title_y + title_height_ + ROW_GAP_});
 
-  const float input_x = x + outer_padding_;
-  const float input_y = y + dialog_height_ - outer_padding_ - input_height_;
+  const float input_x = x + OUTER_PADDING_;
+  const float input_y = y + dialog_height_ - OUTER_PADDING_ - INPUT_HEIGHT_;
   input_bg_.setPosition({input_x, input_y});
 
   textbox_.setWidth(input_bg_.getSize().x - 2.f * utils::PADDING);

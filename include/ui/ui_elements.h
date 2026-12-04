@@ -7,6 +7,7 @@ enum class UIElements {
   PDFView,
   PasswordDialog,
   ExternalLinkDialog,
+  ContextMenu,
   None,
 };
 

@@ -23,8 +23,6 @@ Cmdline::Cmdline(
     : event_bus_(event_bus), cmd_processor_(cmd_processor), cmd_autocomplete_(cmd_autocomplete),
       cmd_history_(cmd_history), search_history_(search_history),
       label_(font_normal, ":", utils::TEXT_SIZE), textbox_(textbox), completions_(completions) {
-  visible_ = false;
-
   textbox_.setCursorSize({2.f, 24.f});
   textbox_.setTextColor(utils::hexToRGB(config.cmdline_text_color));
   textbox_.setHighlightColor(utils::hexToRGB(config.cmdline_textbox_highlight_color));
@@ -83,7 +81,7 @@ void Cmdline::handleEvent(const sf::Event &event) {
   if (const auto *te = event.getIf<sf::Event::TextEntered>(); te && te->unicode == '\t')
     return;
 
-  const bool cmd_mode = mode_ == CmdlineMode::Cmd;
+  const bool cmd_mode = mode_ == Mode::Cmd;
 
   if (cmd_mode && completions_.isVisible() && shouldProcessEvent(event))
     hideCompletions();
@@ -106,11 +104,11 @@ bool Cmdline::getAndConsumeDrawFlag() {
   return flag;
 }
 
-void Cmdline::setMode(CmdlineMode mode) {
+void Cmdline::setMode(Mode mode) {
   mode_ = mode;
-  if (mode_ == CmdlineMode::Cmd)
+  if (mode_ == Mode::Cmd)
     label_.setString(":");
-  else if (mode_ == CmdlineMode::Search)
+  else if (mode_ == Mode::Search)
     label_.setString("/");
   draw_flag_ = true;
 }
@@ -135,20 +133,20 @@ void Cmdline::registerKeybindings() {
   using Key = sf::Keyboard::Key;
 
   for (auto *handler : {&cmd_input_, &search_input_}) {
-    handler->bind({{Key::Escape}}, CmdlineAction::Cancel);
-    handler->bind({{Key::Y, true, false}}, CmdlineAction::Accept);
-    handler->bind({{Key::Enter}}, CmdlineAction::Submit);
-    handler->bind({{Key::P, true}}, CmdlineAction::HistoryPrev);
-    handler->bind({{Key::N, true}}, CmdlineAction::HistoryNext);
+    handler->bind({{Key::Escape}}, Action::Cancel);
+    handler->bind({{Key::Y, true, false}}, Action::Accept);
+    handler->bind({{Key::Enter}}, Action::Submit);
+    handler->bind({{Key::P, true}}, Action::HistoryPrev);
+    handler->bind({{Key::N, true}}, Action::HistoryNext);
 
-    handler->bind({{Key::Up}}, CmdlineAction::HistoryPrev);
-    handler->bind({{Key::Down}}, CmdlineAction::HistoryNext);
+    handler->bind({{Key::Up}}, Action::HistoryPrev);
+    handler->bind({{Key::Down}}, Action::HistoryNext);
   }
 
-  cmd_input_.bind({{Key::Tab}}, CmdlineAction::CompleteNext);
-  cmd_input_.bind({{Key::Tab, false, true}}, CmdlineAction::CompletePrev);
-  cmd_input_.bind({{Key::J, true}}, CmdlineAction::SelectNext);
-  cmd_input_.bind({{Key::K, true}}, CmdlineAction::SelectPrev);
+  cmd_input_.bind({{Key::Tab}}, Action::CompleteNext);
+  cmd_input_.bind({{Key::Tab, false, true}}, Action::CompletePrev);
+  cmd_input_.bind({{Key::J, true}}, Action::SelectNext);
+  cmd_input_.bind({{Key::K, true}}, Action::SelectPrev);
 }
 
 bool Cmdline::shouldProcessEvent(const sf::Event &event) {
@@ -159,9 +157,9 @@ bool Cmdline::shouldProcessEvent(const sf::Event &event) {
   return false;
 }
 
-bool Cmdline::executeCmd(CmdlineAction action) {
+bool Cmdline::executeCmd(Action action) {
   switch (action) {
-  case CmdlineAction::Cancel:
+  case Action::Cancel:
     if (completions_.isVisible()) {
       hideCompletions();
       textbox_.setText(original_string_);
@@ -171,14 +169,14 @@ bool Cmdline::executeCmd(CmdlineAction action) {
     cmd_history_.reset();
     return false;
 
-  case CmdlineAction::Accept:
+  case Action::Accept:
     if (completions_.isVisible()) {
       textbox_.setText(completions_.getSelectedText());
       hideCompletions();
       return true;
     }
     break;
-  case CmdlineAction::Submit:
+  case Action::Submit:
     cmd_history_.add(textbox_.getText());
     try {
       cmd_processor_.runCommand(textbox_.getText());
@@ -189,46 +187,46 @@ bool Cmdline::executeCmd(CmdlineAction action) {
     reset();
     return false;
 
-  case CmdlineAction::HistoryPrev:
+  case Action::HistoryPrev:
     textbox_.setText(cmd_history_.getPrevious());
     return false;
-  case CmdlineAction::HistoryNext:
+  case Action::HistoryNext:
     textbox_.setText(cmd_history_.getNext());
     return false;
 
-  case CmdlineAction::CompleteNext:
-  case CmdlineAction::CompletePrev:
+  case Action::CompleteNext:
+  case Action::CompletePrev:
     if (!completions_.isVisible()) {
       original_string_ = textbox_.getText();
       refreshCompletions();
     } else {
-      stepCompletions(action == CmdlineAction::CompleteNext);
+      stepCompletions(action == Action::CompleteNext);
     }
     return true;
 
-  case CmdlineAction::SelectNext:
-  case CmdlineAction::SelectPrev:
+  case Action::SelectNext:
+  case Action::SelectPrev:
     if (completions_.isVisible())
-      stepCompletions(action == CmdlineAction::SelectNext);
+      stepCompletions(action == Action::SelectNext);
     return true;
   }
   return false;
 }
 
-bool Cmdline::executeSearch(CmdlineAction action) {
+bool Cmdline::executeSearch(Action action) {
   switch (action) {
-  case CmdlineAction::Cancel:
+  case Action::Cancel:
     event_bus_.emit("ui.focus", ui::UIElements::PDFView);
     break;
-  case CmdlineAction::Submit:
+  case Action::Submit:
     search_history_.add(textbox_.getText());
     event_bus_.emit("cmd.search", textbox_.getTextU32());
     event_bus_.emit("ui.focus", ui::UIElements::PDFView);
     break;
-  case CmdlineAction::HistoryPrev:
+  case Action::HistoryPrev:
     textbox_.setText(search_history_.getPrevious());
     break;
-  case CmdlineAction::HistoryNext:
+  case Action::HistoryNext:
     textbox_.setText(search_history_.getNext());
     break;
   default:

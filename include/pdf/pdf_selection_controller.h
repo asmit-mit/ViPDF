@@ -35,13 +35,13 @@ private:
   std::vector<ui::PageView> &pages_;
   PDFDocument &document_;
 
-  bool selection_visible_;
-  bool selection_dirty_;
-  std::size_t start_page_;
-  std::size_t end_page_;
-  sf::Vector2f start_point_;
-  sf::Vector2f end_point_;
-  fz_image *selected_image_;
+  bool selection_visible_{false};
+  bool selection_dirty_{false};
+  std::size_t start_page_{kNone};
+  std::size_t end_page_{kNone};
+  sf::Vector2f start_point_{0.f, 0.f};
+  sf::Vector2f end_point_{0.f, 0.f};
+  fz_image *selected_image_{nullptr};
 };
 
 } // namespace pdf

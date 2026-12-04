@@ -18,9 +18,6 @@ RichText::RichText(
     hb_buffer_ = nullptr;
     throw std::runtime_error("Failed to create hb_buffer");
   }
-
-  font_loaded_ = false;
-  default_font_type_ = FontType::Regular;
 }
 
 RichText::RichText(RichText &&other) noexcept

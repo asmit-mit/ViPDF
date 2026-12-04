@@ -8,21 +8,22 @@
 
 namespace pdf {
 
-enum class LayoutMode {
-  Scrolling,
-  SinglePage,
-};
-
 class PDFLayoutManager {
+public:
+  enum class Mode {
+    Scrolling,
+    SinglePage,
+  };
+
 public:
   PDFLayoutManager(core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages);
 
-  void setLayoutMode(LayoutMode mode);
+  void setLayoutMode(Mode mode);
   void setAnchorPage(std::size_t idx);
   void setFrontPage(std::size_t idx);
   void setBackPage(std::size_t idx);
 
-  LayoutMode getLayoutMode() const;
+  Mode getLayoutMode() const;
   std::size_t getAnchorPage() const;
   std::size_t getFrontPage() const;
   std::size_t getBackPage() const;
@@ -53,27 +54,27 @@ private:
   core::RenderScheduler &scheduler_;
   std::vector<ui::PageView> &pages_;
 
-  std::size_t anchor_page_;
-  std::size_t front_page_;
-  std::size_t back_page_;
+  std::size_t anchor_page_{};
+  std::size_t front_page_{};
+  std::size_t back_page_{};
 
-  std::size_t page_with_max_width_;
+  std::size_t page_with_max_width_{};
 
-  bool page_positions_dirty_;
-  bool scrolled_;
-  bool window_size_changed_;
+  bool page_positions_dirty_{false};
+  bool scrolled_{false};
+  bool window_size_changed_{false};
 
-  bool need_initial_pos_;
+  bool need_initial_pos_{false};
   bool anchor_page_changed_;
 
   sf::Vector2f window_size_;
   sf::Vector2f old_window_size_;
-  sf::Vector2f anchor_page_pos_before_scroll_;
+  sf::Vector2f anchor_page_pos_before_scroll_{0.f, 0.f};
 
-  LayoutMode layout_mode_;
+  Mode layout_mode_{Mode::Scrolling};
 
-  static constexpr float gap_ = 3.f;
-  static constexpr float epsilon_ = 1e-5f;
+  static constexpr float GAP_{3.f};
+  static constexpr float EPS_{1e-5f};
 };
 
 } // namespace pdf

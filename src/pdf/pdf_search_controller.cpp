@@ -9,15 +9,7 @@
 
 namespace pdf {
 
-PDFSearchController::PDFSearchController(std::vector<ui::PageView> &pages) : pages_(pages) {
-  search_pos_dirty_ = false;
-  show_search_result_boxes_ = false;
-  selected_page_ = -1;
-
-  curr_search_result_ = 0;
-  local_search_result_ = 0;
-  total_search_results_ = 0;
-}
+PDFSearchController::PDFSearchController(std::vector<ui::PageView> &pages) : pages_(pages) {}
 
 std::optional<std::size_t> PDFSearchController::search(
     const std::u32string &text, std::size_t anchor, pdf::PDFDocument &document

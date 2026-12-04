@@ -82,9 +82,9 @@ private:
 
   std::size_t selected_search_result_;
 
-  bool active_;
-  bool update_search_boxes_;
-  bool show_search_results_;
+  bool active_{false};
+  bool update_search_boxes_{false};
+  bool show_search_results_{false};
 
   const sf::Color selection_color_;
   const sf::Color unselected_color_;

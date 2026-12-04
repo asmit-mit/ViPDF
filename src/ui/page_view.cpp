@@ -10,10 +10,7 @@ PageView::PageView(
 )
     : sprite_(dummy), key_(0, 0, 0, 0), selection_color_(selection_color),
       unselected_color_(unselected_color), selected_color_(selected_color) {
-  active_ = false;
-  update_search_boxes_ = false;
   selected_search_result_ = -1;
-  show_search_results_ = false;
 };
 
 void PageView::draw(sf::RenderTarget &window) const {

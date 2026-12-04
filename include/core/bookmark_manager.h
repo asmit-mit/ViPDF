@@ -43,7 +43,7 @@ private:
 private:
   Storage &storage_;
   std::string curr_document_path_;
-  bool path_set_ = false;
+  bool path_set_{false};
 };
 
 } // namespace core

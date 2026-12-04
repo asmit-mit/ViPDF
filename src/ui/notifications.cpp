@@ -17,10 +17,6 @@ Notifications::Notifications(
     : event_bus_(event_bus), font_library_(font_lib), font_normal_(font_normal),
       font_bold_(font_bold), display_header_(font_bold, "Notification", utils::TEXT_SIZE + 2),
       display_msg_(font_lib, glyph_atlas, utils::TEXT_SIZE) {
-  visible_ = false;
-  hovered_ = false;
-  blinking_ = false;
-
   display_msg_.setFillColor(utils::hexToRGB(config.notification_msg_text_color));
   display_header_.setFillColor(utils::hexToRGB(config.notification_heading_text_color));
 
@@ -37,7 +33,7 @@ Notifications::Notifications(
 
 void Notifications::update() {
   if (blinking_) {
-    if (blink_timer_.getElapsedTime().asSeconds() >= blink_duration_) {
+    if (blink_timer_.getElapsedTime() >= BLINK_DURATION_) {
       blinking_ = false;
       applyMessage(pending_msg_);
       pending_msg_.clear();
@@ -48,7 +44,7 @@ void Notifications::update() {
   if (!visible_)
     return;
 
-  if (display_timer_.getElapsedTime().asSeconds() >= timeout_) {
+  if (display_timer_.getElapsedTime().asSeconds() >= TIMEOUT_) {
     visible_ = false;
     hovered_ = false;
     draw_flag_ = true;
@@ -201,7 +197,7 @@ void Notifications::show(const std::string &msg) {
 }
 
 void Notifications::applyMessage(const std::string &msg) {
-  const float inner_width = max_width_ - 2.f * padding_;
+  const float inner_width = MAX_WIDTH_ - 2.f * PADDING_;
   std::string wrapped = wrapText(msg, font_normal_, utils::TEXT_SIZE, inner_width);
 
   display_msg_.setString(wrapped);
@@ -222,8 +218,8 @@ void Notifications::layout() {
   float text_w = display_msg_.getSize().x;
   float text_h = display_msg_.getSize().y;
 
-  float box_w = std::min(std::max(text_w, hb.size.x) + 2.f * padding_, max_width_);
-  float box_h = padding_ + header_h + padding_ * 1.5f + text_h + padding_ * 1.5f;
+  float box_w = std::min(std::max(text_w, hb.size.x) + 2.f * PADDING_, MAX_WIDTH_);
+  float box_h = PADDING_ + header_h + PADDING_ * 1.5f + text_h + PADDING_ * 1.5f;
 
   const float margin = 8.f;
   float box_x = window_size_.x - box_w - margin;
@@ -232,8 +228,8 @@ void Notifications::layout() {
   display_area_.setSize({box_w, box_h});
   display_area_.setPosition({box_x, box_y});
 
-  display_header_.setPosition({box_x + padding_, box_y + padding_});
-  display_msg_.setPosition({box_x + padding_, box_y + padding_ + header_h + padding_ * 1.5f});
+  display_header_.setPosition({box_x + PADDING_, box_y + PADDING_});
+  display_msg_.setPosition({box_x + PADDING_, box_y + PADDING_ + header_h + PADDING_ * 1.5f});
 
   draw_flag_ = true;
 }

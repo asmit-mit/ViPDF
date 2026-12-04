@@ -23,28 +23,9 @@ Statusbar::Statusbar(
       display_zoom_(font_, "[]", utils::TEXT_SIZE),
       display_pending_keys_(font_, "", utils::TEXT_SIZE),
       display_modified_(font_, "[+]", utils::TEXT_SIZE) {
-  display_area_.setSize({200.0, utils::CMDLINE_HEIGHT});
-
   const auto fg = utils::hexToRGB(config.statusbar_text_color);
 
-  filepath_ = U"[No document open]";
-  last_available_width_ = -1.f;
-  max_filepath_width_ = 0.f;
-
-  search_num_ = 0;
-  total_search_results_ = 0;
-  search_details_changed_ = false;
-
-  page_num_ = 0;
-  total_pages_ = 0;
-  page_details_changed_ = false;
-
-  document_edited_ = false;
-
-  move_up_ = false;
-  curr_x_ = 0.f;
-  curr_y_ = 0.f;
-
+  display_area_.setSize({200.0, utils::CMDLINE_HEIGHT});
   display_area_.setFillColor(utils::hexToRGB(config.statusbar_background_colo));
   display_filepath_.setFillColor(fg);
   display_search_state_.setFillColor(fg);

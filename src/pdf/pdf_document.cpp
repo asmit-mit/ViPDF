@@ -11,9 +11,6 @@ PDFDocument::PDFDocument() {
   locks_.lock = &PDFDocument::lockMutex;
   locks_.unlock = &PDFDocument::unlockMutex;
 
-  is_edited_ = false;
-  requires_password_ = false;
-
   ctx_ = fz_new_context(nullptr, &locks_, FZ_STORE_DEFAULT);
   if (!ctx_)
     throw std::runtime_error("Failed to create MuPDF context");
@@ -24,10 +21,6 @@ PDFDocument::PDFDocument() {
     ctx_ = nullptr;
     throw std::runtime_error("Failed to register document handlers");
   }
-
-  doc_ = nullptr;
-  page_count_ = 0;
-  page_with_max_width_ = 0;
 }
 
 void PDFDocument::openDocument(const std::string &filepath) {

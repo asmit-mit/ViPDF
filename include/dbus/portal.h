@@ -34,15 +34,15 @@ private:
   void fail(const std::string &token, const std::string &msg, const Callback &onResponse);
 
 private:
-  const std::string DEST_NAME = "org.freedesktop.portal.Desktop";
-  const std::string OBJ_PATH = "/org/freedesktop/portal/desktop";
-  const std::string REQUEST_INTERFACE = "org.freedesktop.portal.Request";
-  const std::string REQUEST_SIGNAL = "Response";
+  const std::string DEST_NAME_{"org.freedesktop.portal.Desktop"};
+  const std::string OBJ_PATH_{"/org/freedesktop/portal/desktop"};
+  const std::string REQUEST_INTERFACE_{"org.freedesktop.portal.Request"};
+  const std::string REQUEST_SIGNAL_{"Response"};
 
-  const sdbus::ServiceName dest_name_{DEST_NAME};
-  const sdbus::ObjectPath obj_path_{OBJ_PATH};
-  const sdbus::SignalName request_signal_{REQUEST_SIGNAL};
-  const sdbus::InterfaceName request_interface_{REQUEST_INTERFACE};
+  const sdbus::ServiceName dest_name_{DEST_NAME_};
+  const sdbus::ObjectPath obj_path_{OBJ_PATH_};
+  const sdbus::SignalName request_signal_{REQUEST_SIGNAL_};
+  const sdbus::InterfaceName request_interface_{REQUEST_INTERFACE_};
 
   std::unique_ptr<sdbus::IConnection> conn_;
   std::unique_ptr<sdbus::IProxy> proxy_;

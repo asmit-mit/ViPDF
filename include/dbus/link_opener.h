@@ -15,8 +15,8 @@ public:
   bool openLink(const std::string &url);
 
 private:
-  static constexpr char INTERFACE_NAME[] = "org.freedesktop.portal.OpenURI";
-  static constexpr char METHOD_NAME[] = "OpenURI";
+  static constexpr char INTERFACE_NAME_[]{"org.freedesktop.portal.OpenURI"};
+  static constexpr char METHOD_NAME_[]{"OpenURI"};
 
   const sdbus::InterfaceName interface_;
   const sdbus::MethodName method_;

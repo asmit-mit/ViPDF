@@ -112,14 +112,15 @@ private:
 
   std::vector<OutlineEntry> outline_;
   std::vector<pdf::PDFPage> pages_;
-  std::size_t page_with_max_width_;
-  std::size_t page_count_;
 
-  fz_context *ctx_;
-  fz_document *doc_;
+  std::size_t page_with_max_width_{};
+  std::size_t page_count_{};
 
-  bool is_edited_;
-  bool requires_password_;
+  fz_context *ctx_{nullptr};
+  fz_document *doc_{nullptr};
+
+  bool is_edited_{false};
+  bool requires_password_{false};
 };
 
 } // namespace pdf

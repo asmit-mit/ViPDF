@@ -61,7 +61,7 @@ App::App()
       password_dialog_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       external_link_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       cmdline_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
-      cmdline_completions_(font_library_, glyph_atlas_, font_regular_, font_italic_, utils::TEXT_SIZE),
+      cmdline_completions_(font_library_, glyph_atlas_, font_regular_, font_italic_),
       external_link_dialog_(
           font_regular_,
           font_bold_,
@@ -151,13 +151,13 @@ void App::markActive() {
 }
 
 bool App::needsContinuousFrames() const {
-  return activity_clock_.getElapsedTime() < sf::milliseconds(active_grace_ms_);
+  return activity_clock_.getElapsedTime() < ACTIVE_GRACE_MS_;
 }
 
 void App::run() {
   while (window_.isOpen()) {
     const bool busy = needsContinuousFrames();
-    processEvents(busy ? sf::Time::Zero : sf::milliseconds(idle_wait_ms_));
+    processEvents(busy ? sf::Time::Zero : IDLE_WAIT_MS_);
 
     if (!window_.isOpen())
       break;
@@ -190,7 +190,7 @@ void App::run() {
 
     if (!dirty) {
       if (busy)
-        sf::sleep(sf::milliseconds(busy_sleep_ms_));
+        sf::sleep(BUSY_SLEEP_MS_);
       continue;
     }
 
@@ -305,10 +305,10 @@ void App::initUI() {
   settings.antiAliasingLevel = 8;
 
   window_ = sf::
-      RenderWindow(sf::VideoMode({res_x_, res_y_}), "Vim PDF Reader", (sf::Style::Resize + sf::Style::Close), sf::State::Windowed, settings);
+      RenderWindow(sf::VideoMode({RES_X_, RES_Y_}), "Vim PDF Reader", (sf::Style::Resize + sf::Style::Close), sf::State::Windowed, settings);
   focus_ = ui::UIElements::PDFView;
 
-  window_.setFramerateLimit(fps_);
+  window_.setFramerateLimit(FPS_);
   window_.setKeyRepeatEnabled(true);
   app_bg_color_ = utils::hexToRGB(config_reader_.getConfig().app_background_color);
 
@@ -364,11 +364,11 @@ void App::handleEvent(const sf::Event &event) {
       if (key->code == sf::Keyboard::Key::Semicolon && key->shift &&
           focus_ != ui::UIElements::Cmdline) {
         event_bus_.emit("ui.focus", ui::UIElements::Cmdline);
-        cmdline_.setMode(ui::CmdlineMode::Cmd);
+        cmdline_.setMode(ui::Cmdline::Mode::Cmd);
       }
       if (key->code == sf::Keyboard::Key::Slash && focus_ != ui::UIElements::Cmdline) {
         event_bus_.emit("ui.focus", ui::UIElements::Cmdline);
-        cmdline_.setMode(ui::CmdlineMode::Search);
+        cmdline_.setMode(ui::Cmdline::Mode::Search);
       }
     }
   }

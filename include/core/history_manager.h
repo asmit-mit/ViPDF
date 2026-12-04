@@ -32,10 +32,10 @@ private:
   std::deque<std::string> history_;
 
   std::size_t capacity_;
-  std::size_t curr_idx_;
+  std::size_t curr_idx_{0};
 
   std::filesystem::path history_file_;
-  bool save_unique_;
+  bool save_unique_{false};
 };
 
 } // namespace core

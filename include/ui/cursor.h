@@ -24,13 +24,13 @@ public:
 private:
   sf::RectangleShape cursor_;
 
-  bool blinking_ = false;
-  bool visible_ = false;
+  bool blinking_{false};
+  bool visible_{false};
 
   sf::Clock clock_;
 
-  static constexpr sf::Time typing_delay_ = sf::milliseconds(500);
-  static constexpr sf::Time blink_interval_ = sf::milliseconds(500);
+  static constexpr sf::Time TYPING_DELAY_{sf::milliseconds(500)};
+  static constexpr sf::Time BLINK_INTERVAL_{sf::milliseconds(500)};
 };
 
 } // namespace ui

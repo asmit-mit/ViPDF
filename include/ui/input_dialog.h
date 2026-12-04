@@ -41,6 +41,7 @@ public:
     std::function<void(core::EventBus &)> onCancel;
   };
 
+public:
   InputDialog(
       const sf::Font &font_regular,
       const sf::Font &font_bold,
@@ -72,18 +73,18 @@ private:
   sf::RectangleShape display_area_;
   sf::RectangleShape input_bg_;
 
-  sf::Vector2f window_size_{0.f, 0.f};
+  sf::Vector2f window_size_;
   std::string payload_;
 
-  float dialog_height_{0.f};
-  float title_height_{0.f};
-  float message_height_{0.f};
+  float dialog_height_{};
+  float title_height_{};
+  float message_height_{};
   bool has_message_{false};
 
-  static constexpr float dialog_width_ = 480.f;
-  static constexpr float outer_padding_ = 16.f;
-  static constexpr float row_gap_ = 12.f;
-  static constexpr float input_height_ = 36.f;
+  static constexpr float DIALOG_WIDTH_{480.f};
+  static constexpr float OUTER_PADDING_{16.f};
+  static constexpr float ROW_GAP_{12.f};
+  static constexpr float INPUT_HEIGHT_{36.f};
 
   bool visible_{false};
 };

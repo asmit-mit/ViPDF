@@ -83,8 +83,8 @@ private:
   float line_height_;
 
   std::u32string text_;
-  bool font_loaded_;
-  FontType default_font_type_;
+  bool font_loaded_{false};
+  FontType default_font_type_{FontType::Regular};
 };
 
 } // namespace graphics

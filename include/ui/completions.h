@@ -14,8 +14,7 @@ public:
       const graphics::FontLibrary &font_lib,
       graphics::GlyphAtlas &glyph_atlas,
       const sf::Font &cmd_font,
-      const sf::Font &desc_font,
-      int font_size
+      const sf::Font &desc_font
   );
 
   void draw(sf::RenderTarget &window) const override;
@@ -56,15 +55,14 @@ private:
   sf::Color cmd_fg_color_;
   sf::Color desc_fg_color_;
 
-  std::size_t first_visible_;
-  std::size_t selected_;
+  std::size_t first_visible_{};
+  std::size_t selected_{};
 
-  int font_size_;
-  bool visible_;
-  bool list_dirty_;
-  bool selected_has_desc_;
+  bool visible_{false};
+  bool list_dirty_{false};
+  bool selected_has_desc_{false};
 
-  static constexpr std::size_t max_list_items_ = 6;
+  static constexpr std::size_t MAX_LIST_ITEMS_{6};
 };
 
 } // namespace ui

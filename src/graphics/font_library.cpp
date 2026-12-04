@@ -15,7 +15,7 @@ FontLibrary::FontLibrary(const std::vector<const char *> &paths) {
   if (FT_Init_FreeType(&library_) != 0)
     throw std::runtime_error("Failed to initialize font library");
 
-  std::size_t slots = std::max<std::size_t>(BUILTIN_SLOTS, paths.size());
+  std::size_t slots = std::max<std::size_t>(BUILTIN_SLOTS_, paths.size());
   ft_fonts_.assign(slots, nullptr);
   fonts_paths_.assign(slots, std::string{});
   fonts_indices_.assign(slots, 0);
@@ -69,7 +69,7 @@ int FontLibrary::getFontTypeForCodepoint(uint32_t codepoint, int default_type) c
   if (hasGlyph(FontType::CJK, codepoint))
     return FontType::CJK;
 
-  for (int t = BUILTIN_SLOTS; t < static_cast<int>(ft_fonts_.size()); ++t) {
+  for (int t = BUILTIN_SLOTS_; t < static_cast<int>(ft_fonts_.size()); ++t) {
     if (hasGlyph(t, codepoint))
       return t;
   }
@@ -164,7 +164,7 @@ void FontLibrary::tryLoadFont(int type, const char *path) {
 }
 
 int FontLibrary::addFallbackFont(const std::string &path, int face_index) const {
-  for (std::size_t t = BUILTIN_SLOTS; t < ft_fonts_.size(); ++t) {
+  for (std::size_t t = BUILTIN_SLOTS_; t < ft_fonts_.size(); ++t) {
     if (fonts_paths_[t] == path && fonts_indices_[t] == face_index)
       return static_cast<int>(t);
   }

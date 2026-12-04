@@ -17,9 +17,9 @@ public:
   PrintStatus printFile(const std::string &path);
 
 private:
-  static constexpr char INTERFACE_NAME[] = "org.freedesktop.portal.Print";
-  static constexpr char PREPARE_PRINT_METHOD[] = "PreparePrint";
-  static constexpr char PRINT_METHOD[] = "Print";
+  static constexpr char INTERFACE_NAME_[]{"org.freedesktop.portal.Print"};
+  static constexpr char PREPARE_PRINT_METHOD_[]{"PreparePrint"};
+  static constexpr char PRINT_METHOD_[]{"Print"};
 
   const sdbus::InterfaceName interface_;
   const sdbus::MethodName print_method_;

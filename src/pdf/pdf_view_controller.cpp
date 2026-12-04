@@ -10,7 +10,7 @@ PDFViewController::PDFViewController(
 }
 
 void PDFViewController::setZoom(float zoom, bool wait) {
-  const float clamped = std::clamp(zoom, min_zoom_, max_zoom_);
+  const float clamped = std::clamp(zoom, MIN_ZOOM_, MAX_ZOOM_);
   if (clamped == target_state_.zoom)
     return;
 
@@ -64,8 +64,7 @@ ui::VisualInfo PDFViewController::getState() const {
 }
 
 bool PDFViewController::canUpdatePages() const {
-  return pending_page_update_ &&
-         scale_rot_update_timer_.getElapsedTime().asMilliseconds() > scale_rot_debounce_ms_;
+  return pending_page_update_ && scale_rot_update_timer_.getElapsedTime() > SCALE_ROT_DEBOUNCE_MS_;
 }
 
 void PDFViewController::clearPendingUpdates() {

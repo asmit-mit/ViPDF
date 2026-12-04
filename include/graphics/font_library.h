@@ -79,7 +79,7 @@ private:
   void destroy();
 
 private:
-  static constexpr int BUILTIN_SLOTS = 5;
+  static constexpr int BUILTIN_SLOTS_ = 5;
 
   FT_Library library_ = nullptr;
 

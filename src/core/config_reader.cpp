@@ -36,7 +36,7 @@ bool parse_color(std::string s, uint32_t &out) {
 } // namespace
 
 ConfigReader::ConfigReader(const fs::path &path)
-    : MAX_THREADS(std::thread::hardware_concurrency()) {
+    : MAX_THREADS_(std::thread::hardware_concurrency()) {
   if (!fs::exists(path))
     return;
 
@@ -119,9 +119,9 @@ void ConfigReader::loadConfig() {
   config_.delta_zoom = get_float("general", "delta_zoom", config_.delta_zoom);
   config_.delta_scroll = get_float("general", "delta_scroll", config_.delta_scroll);
   config_.page_cache_size =
-      std::max(MIN_CACHE_SIZE, get_size("general", "page_cache_size", config_.page_cache_size));
-  config_.thread_count =
-      std::clamp(get_size("general", "thread_count", config_.thread_count), MIN_THREADS, MAX_THREADS);
+      std::max(MIN_CACHE_SIZE_, get_size("general", "page_cache_size", config_.page_cache_size));
+  config_.thread_count = std::
+      clamp(get_size("general", "thread_count", config_.thread_count), MIN_THREADS_, MAX_THREADS_);
 
   config_.cmd_history_count = get_color("history", "cmd", config_.cmd_history_count);
   config_.file_history_count = get_color("history", "files", config_.file_history_count);

@@ -98,19 +98,6 @@ Textbox::Textbox(
 )
     : font_library_(font_lib), display_text_(font_lib, glyph_atlas, char_size),
       display_text_selected_(font_lib, glyph_atlas, char_size) {
-  visible_ = false;
-  editing_ = false;
-  text_dirty_ = false;
-  cursor_dirty_ = false;
-  selecting_ = false;
-  selection_dirty_ = false;
-  masked_ = false;
-
-  width_ = 0.f;
-  scroll_x_ = 0.f;
-
-  cursor_size_ = {0.f, 0.f};
-  pos_ = {0.f, 0.f};
 }
 
 void Textbox::draw(sf::RenderTarget &window) const {

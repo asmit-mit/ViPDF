@@ -101,31 +101,31 @@ private:
   const graphics::FontLibrary &font_library_;
   sf::RectangleShape selection_box_;
 
-  sf::Vector2f pos_;
+  sf::Vector2f pos_{0.f, 0.f};
+  sf::Vector2f cursor_size_{0.f, 0.f};
 
   ui::Cursor cursor_;
-  sf::Vector2f cursor_size_;
-  bool cursor_dirty_;
+  bool cursor_dirty_{false};
 
   graphics::RichText display_text_;
   graphics::RichText display_text_selected_;
 
   std::string text_;
   std::u32string u32_text_;
-  bool text_dirty_;
+  bool text_dirty_{false};
 
-  bool masked_;
-  char32_t mask_char_ = U'*';
+  bool masked_{false};
+  char32_t mask_char_{U'*'};
 
-  float width_;
-  float scroll_x_;
+  float width_{};
+  float scroll_x_{};
 
   Selection selection_;
-  bool selection_dirty_;
-  bool selecting_;
+  bool selection_dirty_{false};
+  bool selecting_{false};
 
-  bool visible_;
-  bool editing_;
+  bool visible_{false};
+  bool editing_{false};
 };
 
 } // namespace ui

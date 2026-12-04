@@ -199,7 +199,7 @@ private:
   }
 
   std::unique_ptr<Node> root_;
-  const Node *current_ = nullptr;
+  const Node *current_{nullptr};
   std::vector<KeyStroke> pending_;
   std::optional<std::size_t> count_;
 };

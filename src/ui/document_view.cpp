@@ -8,8 +8,10 @@
 
 #include "core/global_marks.h"
 #include "core/input_handler.h"
+#include "pdf/pdf_layout_manager.h"
 #include "pdf/pdf_renderer.h"
 #include "pdf/pdf_selection_controller.h"
+#include "ui/context_menu.h"
 #include "ui/ui_elements.h"
 #include "utils/constants.h"
 #include "utils/filesystem.h"
@@ -34,14 +36,7 @@ DocumentView::DocumentView(
       selection_box_color_(utils::hexToRGBA(config.selection_highlight_color)),
       search_box_color_(utils::hexToRGBA(config.search_box_color)),
       selected_search_box_color_(utils::hexToRGBA(config.search_highlight_color)) {
-  should_take_input_ = true;
   recolor_ = config_.default_recolor;
-  update_recolor_ = false;
-  selecting_ = false;
-  focus_update_ = false;
-
-  scroll_velocity_ = {0.f, 0.f};
-
   registerKeybindings();
   registerEvents();
 }
@@ -52,7 +47,7 @@ void DocumentView::draw(sf::RenderTarget &window) const {
 
   pages_[layout_manager_.getAnchorPage()].draw(window);
 
-  if (layout_manager_.getLayoutMode() == pdf::LayoutMode::SinglePage)
+  if (layout_manager_.getLayoutMode() == pdf::PDFLayoutManager::Mode::SinglePage)
     return;
 
   for (std::size_t i = layout_manager_.getFrontPage(); i <= layout_manager_.getBackPage(); i++) {
@@ -216,7 +211,7 @@ void DocumentView::handleEvent(const sf::Event &event) {
     if (const auto cmd = input_handler_.handleEvent(event)) {
       if (!isPageSwitchAction(cmd->action)) {
         execute(*cmd);
-      } else if (page_switch_clock_.getElapsedTime() >= page_switch_delay_) {
+      } else if (page_switch_clock_.getElapsedTime() >= PAGE_SWITCH_DELAY_) {
         page_switch_clock_.restart();
         execute(*cmd);
       }
@@ -230,6 +225,12 @@ void DocumentView::handleEvent(const sf::Event &event) {
   }
 
   if (const auto *mouse = event.getIf<sf::Event::MouseButtonPressed>()) {
+    if (mouse->button == sf::Mouse::Button::Right) {
+      event_bus_
+          .emit("ui.context_menu", std::make_pair(mouse->position, ContextMenu::Context::Selection));
+      return;
+    }
+
     if (mouse->button == sf::Mouse::Button::Left) {
       if (selection_controller_.isShowingSelection())
         selection_controller_.reset();
@@ -318,7 +319,7 @@ bool DocumentView::getAndConsumeDrawFlag() {
 }
 
 void DocumentView::handleScroll(const sf::Event::MouseWheelScrolled &scroll) {
-  const float impulse = scroll.delta * 40.f * momentum_friction_ * momentum_gain_;
+  const float impulse = scroll.delta * 40.f * MOMENTUM_FRICTION_ * MOMENTUM_GAIN_;
 
   if (scroll.wheel == sf::Mouse::Wheel::Vertical) {
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
@@ -688,10 +689,10 @@ void DocumentView::registerEvents() {
   event_bus_.subscribe<bool>("cmd.nohl", [this](bool) { search_controller_.hideSearchResults(); });
 
   event_bus_.subscribe<bool>("layout.single", [this](bool) {
-    layout_manager_.setLayoutMode(pdf::LayoutMode::SinglePage);
+    layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::SinglePage);
   });
   event_bus_.subscribe<bool>("layout.scroll", [this](bool) {
-    layout_manager_.setLayoutMode(pdf::LayoutMode::Scrolling);
+    layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::Scrolling);
   });
 
   event_bus_.subscribe<std::string>("password.submit", [this](std::string password) {
@@ -990,8 +991,8 @@ DocumentView::computeVisibleRange(std::size_t anchor, float zoom, int rotate) co
       break;
   }
 
-  range.back = std::min(range.back + prefetch_count_, page_count - 1);
-  range.front = std::max(range.front - prefetch_count_, 0);
+  range.back = std::min(range.back + PREFETCH_COUNT_, page_count - 1);
+  range.front = std::max(range.front - PREFETCH_COUNT_, 0);
   return range;
 }
 
@@ -1060,13 +1061,13 @@ void DocumentView::applyScrollMomentum() {
     return;
   }
 
-  const float decay = std::exp(-momentum_friction_ * dt);
-  const sf::Vector2f step = scroll_velocity_ * ((1.f - decay) / momentum_friction_);
+  const float decay = std::exp(-MOMENTUM_FRICTION_ * dt);
+  const sf::Vector2f step = scroll_velocity_ * ((1.f - decay) / MOMENTUM_FRICTION_);
   scroll_velocity_ *= decay;
 
   const float speed_sq = scroll_velocity_.x * scroll_velocity_.x +
                          scroll_velocity_.y * scroll_velocity_.y;
-  if (speed_sq < momentum_min_speed_ * momentum_min_speed_)
+  if (speed_sq < MOMENTUM_MIN_SPEED_ * MOMENTUM_MIN_SPEED_)
     scroll_velocity_ = {0.f, 0.f};
 
   if (pending_page_scroll_)

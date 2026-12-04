@@ -34,15 +34,15 @@ public:
 private:
   std::vector<ui::PageView> &pages_;
 
-  std::size_t curr_search_result_;
-  std::size_t local_search_result_;
-  std::size_t total_search_results_;
+  std::size_t curr_search_result_{};
+  std::size_t local_search_result_{};
+  std::size_t total_search_results_{};
 
   std::vector<std::size_t> pages_with_search_results_;
 
-  int selected_page_;
-  bool show_search_result_boxes_;
-  bool search_pos_dirty_;
+  int selected_page_{-1};
+  bool show_search_result_boxes_{false};
+  bool search_pos_dirty_{false};
 };
 
 } // namespace pdf

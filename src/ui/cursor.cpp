@@ -19,11 +19,11 @@ void Cursor::update() {
   } else {
     const auto elapsed = clock_.getElapsedTime();
 
-    if (elapsed < typing_delay_) {
+    if (elapsed < TYPING_DELAY_) {
       visible_ = true;
     } else {
-      const auto blink = elapsed - typing_delay_;
-      visible_ = (blink.asMilliseconds() / blink_interval_.asMilliseconds()) % 2 == 0;
+      const auto blink = elapsed - TYPING_DELAY_;
+      visible_ = (blink.asMilliseconds() / BLINK_INTERVAL_.asMilliseconds()) % 2 == 0;
     }
   }
 

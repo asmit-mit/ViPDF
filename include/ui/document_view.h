@@ -19,34 +19,6 @@
 
 namespace ui {
 
-enum class DocumentAction {
-  PanLeft,
-  PanRight,
-  PanUp,
-  PanDown,
-  HalfPageUp,
-  HalfPageDown,
-  PrevPage,
-  NextPage,
-  FirstPage,
-  LastPage,
-  ZoomIn,
-  ZoomOut,
-  FitPage,
-  FitWidth,
-  RotateCW,
-  RotateCCW,
-  Recolor,
-  SearchNext,
-  SearchPrev,
-  CopySelection,
-  AnnotateHighlight,
-  AnnotateStrikethrough,
-  AnnotateUnderline,
-  AnnotateRemove,
-  Cancel
-};
-
 class DocumentView : public Widget {
 public:
   explicit DocumentView(
@@ -68,6 +40,42 @@ public:
   void onOpenDocument(const std::string &filepath);
 
 private:
+  enum class DocumentAction {
+    PanLeft,
+    PanRight,
+    PanUp,
+    PanDown,
+    HalfPageUp,
+    HalfPageDown,
+    PrevPage,
+    NextPage,
+    FirstPage,
+    LastPage,
+    ZoomIn,
+    ZoomOut,
+    FitPage,
+    FitWidth,
+    RotateCW,
+    RotateCCW,
+    Recolor,
+    SearchNext,
+    SearchPrev,
+    CopySelection,
+    AnnotateHighlight,
+    AnnotateStrikethrough,
+    AnnotateUnderline,
+    AnnotateRemove,
+    Cancel
+  };
+
+  enum class ScrollTo {
+    LINK,
+    SEARCH,
+    BOOKMARK,
+    RELOAD,
+    PAN,
+  };
+
   struct PageRange {
     int front;
     int back;
@@ -82,18 +90,10 @@ private:
   };
 
   struct DrawState {
-    std::size_t anchor = 0, front = 0, back = 0;
-    pdf::LayoutMode mode{};
-    bool need_initial_pos = false, layout_pending = false;
+    std::size_t anchor{}, front{}, back{};
+    pdf::PDFLayoutManager::Mode mode{pdf::PDFLayoutManager::Mode::Scrolling};
+    bool need_initial_pos{false}, layout_pending{false};
     bool operator==(const DrawState &) const = default;
-  };
-
-  enum class ScrollTo {
-    LINK,
-    SEARCH,
-    BOOKMARK,
-    RELOAD,
-    PAN,
   };
 
 private:
@@ -157,17 +157,17 @@ private:
   sf::Texture dummy_;
 
   DrawState last_draw_state_;
-  bool last_can_work_ = false;
+  bool last_can_work_{false};
 
-  bool focus_update_;
-  bool should_take_input_;
-  bool update_recolor_;
+  bool focus_update_{false};
+  bool should_take_input_{false};
+  bool update_recolor_{false};
   bool recolor_;
-  bool selecting_;
+  bool selecting_{false};
 
   sf::Vector2f window_size_;
   sf::Clock page_switch_clock_;
-  sf::Time page_switch_delay_ = sf::milliseconds(20);
+  static constexpr sf::Time PAGE_SWITCH_DELAY_{sf::milliseconds(20)};
 
   const sf::Color selection_box_color_;
   const sf::Color search_box_color_;
@@ -180,13 +180,13 @@ private:
   std::optional<PageRange> kept_range_;
 
   ScrollTo scroll_to_;
-  sf::Vector2f scroll_velocity_;
+  sf::Vector2f scroll_velocity_{0.f, 0.f};
   sf::Clock momentum_clock_;
-  static constexpr float momentum_gain_ = 2.f;
-  static constexpr float momentum_friction_ = 8.f;
-  static constexpr float momentum_min_speed_ = 10.f;
+  static constexpr float MOMENTUM_GAIN_{2.f};
+  static constexpr float MOMENTUM_FRICTION_{8.f};
+  static constexpr float MOMENTUM_MIN_SPEED_{10.f};
 
-  static constexpr int prefetch_count_ = 2;
+  static constexpr int PREFETCH_COUNT_{2};
 };
 
 } // namespace ui

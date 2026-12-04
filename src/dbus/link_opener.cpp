@@ -5,7 +5,7 @@
 namespace dbus {
 
 LinkOpener::LinkOpener(Portal &portal)
-    : interface_(INTERFACE_NAME), method_(METHOD_NAME), portal_(portal) {}
+    : interface_(INTERFACE_NAME_), method_(METHOD_NAME_), portal_(portal) {}
 
 bool LinkOpener::available() const {
   return portal_.available();

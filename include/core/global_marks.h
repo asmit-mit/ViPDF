@@ -45,7 +45,7 @@ private:
 private:
   Storage &storage_;
 
-  static constexpr const char *SELECT_MARKS = R"(
+  static constexpr const char *SELECT_MARKS_ = R"(
     SELECT g.name, d.path, g.page, g.x, g.y, g.zoom, g.rotate
     FROM global_marks g
     JOIN documents d ON d.id = g.doc_id

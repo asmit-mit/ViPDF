@@ -10,9 +10,6 @@ namespace core {
 
 HistoryManager::HistoryManager(const std::filesystem::path path, std::size_t capacity)
     : capacity_(capacity), history_file_(path) {
-  curr_idx_ = 0;
-  save_unique_ = false;
-
   std::ifstream file(path);
 
   std::string line;

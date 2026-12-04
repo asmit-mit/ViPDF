@@ -12,24 +12,13 @@
 
 namespace ui {
 
-enum class CmdlineMode {
-  Cmd,
-  Search,
-};
-
-enum class CmdlineAction {
-  Cancel,
-  Submit,
-  Accept,
-  HistoryPrev,
-  HistoryNext,
-  CompleteNext,
-  CompletePrev,
-  SelectNext,
-  SelectPrev,
-};
-
 class Cmdline : public Widget {
+public:
+  enum class Mode {
+    Cmd,
+    Search,
+  };
+
 public:
   explicit Cmdline(
       const sf::Font &font_normal,
@@ -48,15 +37,28 @@ public:
   void handleEvent(const sf::Event &event) override;
   bool getAndConsumeDrawFlag() override;
 
-  void setMode(CmdlineMode mode);
+  void setMode(Mode mode);
   void onResize(const sf::Vector2f &size);
+
+private:
+  enum class Action {
+    Cancel,
+    Submit,
+    Accept,
+    HistoryPrev,
+    HistoryNext,
+    CompleteNext,
+    CompletePrev,
+    SelectNext,
+    SelectPrev,
+  };
 
 private:
   void registerKeybindings();
   bool shouldProcessEvent(const sf::Event &event);
 
-  bool executeCmd(CmdlineAction action);
-  bool executeSearch(CmdlineAction action);
+  bool executeCmd(Action action);
+  bool executeSearch(Action action);
   void stepCompletions(bool down);
   void hideCompletions();
 
@@ -70,8 +72,8 @@ private:
   core::HistoryManager &cmd_history_;
   core::HistoryManager &search_history_;
 
-  core::InputHandler<CmdlineAction> cmd_input_;
-  core::InputHandler<CmdlineAction> search_input_;
+  core::InputHandler<Action> cmd_input_;
+  core::InputHandler<Action> search_input_;
 
   sf::Text label_;
   ui::Textbox &textbox_;
@@ -80,9 +82,9 @@ private:
 
   std::string original_string_;
 
-  CmdlineMode mode_;
+  Mode mode_;
 
-  bool visible_;
+  bool visible_{false};
 };
 
 } // namespace ui

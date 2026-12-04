@@ -48,14 +48,14 @@ private:
   sf::Color idle_color_;
   sf::Color hover_color_;
 
-  bool visible_;
-  bool hovered_;
-  bool blinking_;
+  bool visible_{false};
+  bool hovered_{false};
+  bool blinking_{false};
 
-  static constexpr float max_width_ = 400.f;
-  static constexpr float padding_ = 10.f;
-  static constexpr float timeout_ = 5.f;
-  static constexpr float blink_duration_ = 0.12f;
+  static constexpr float MAX_WIDTH_{400.f};
+  static constexpr float PADDING_{10.f};
+  static constexpr float TIMEOUT_{5.f};
+  static constexpr sf::Time BLINK_DURATION_{sf::milliseconds(120)};
 };
 
 } // namespace ui

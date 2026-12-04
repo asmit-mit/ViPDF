@@ -9,8 +9,8 @@
 namespace dbus {
 
 FilePrinter::FilePrinter(Portal &portal)
-    : interface_(INTERFACE_NAME), print_method_(PRINT_METHOD),
-      prepare_print_method_(PREPARE_PRINT_METHOD), portal_(portal) {}
+    : interface_(INTERFACE_NAME_), print_method_(PRINT_METHOD_),
+      prepare_print_method_(PREPARE_PRINT_METHOD_), portal_(portal) {}
 
 bool FilePrinter::available() const {
   return portal_.available();

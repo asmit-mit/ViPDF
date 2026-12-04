@@ -43,7 +43,7 @@ bool GlobalMarks::addMark(
 }
 
 std::optional<GlobalMark> GlobalMarks::getMark(const std::string &name) const {
-  SQLite::Statement query(storage_.db(), std::string(SELECT_MARKS) + " WHERE g.name = ?");
+  SQLite::Statement query(storage_.db(), std::string(SELECT_MARKS_) + " WHERE g.name = ?");
   query.bind(1, name);
 
   if (query.executeStep())
@@ -53,7 +53,7 @@ std::optional<GlobalMark> GlobalMarks::getMark(const std::string &name) const {
 
 std::vector<GlobalMark> GlobalMarks::getMarks(const std::string &name_filter) const {
   SQLite::Statement
-      query(storage_.db(), std::string(SELECT_MARKS) + " WHERE g.name LIKE ? ESCAPE '\\' ORDER BY g.name");
+      query(storage_.db(), std::string(SELECT_MARKS_) + " WHERE g.name LIKE ? ESCAPE '\\' ORDER BY g.name");
   query.bind(1, "%" + utils::escapeLike(name_filter) + "%");
 
   std::vector<GlobalMark> result;

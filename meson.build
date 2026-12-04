@@ -143,6 +143,7 @@ sources = files(
   'src/ui/cursor.cpp',
   'src/ui/document_view.cpp',
   'src/ui/input_dialog.cpp',
+  'src/ui/context_menu.cpp',
   'src/ui/notifications.cpp',
   'src/ui/page_view.cpp',
   'src/ui/statusbar.cpp',

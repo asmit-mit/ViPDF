@@ -88,9 +88,9 @@ private:
   ini::IniFile ini_;
   Config config_;
 
-  static constexpr std::size_t MIN_CACHE_SIZE = 8;
-  static constexpr std::size_t MIN_THREADS = 1;
-  const std::size_t MAX_THREADS;
+  static constexpr std::size_t MIN_CACHE_SIZE_{8};
+  static constexpr std::size_t MIN_THREADS_{1};
+  const std::size_t MAX_THREADS_;
 };
 
 } // namespace core

@@ -5,7 +5,7 @@ namespace dbus {
 Portal::Portal() {
   try {
     conn_ = sdbus::createSessionBusConnection();
-    proxy_ = sdbus::createProxy(*conn_, dest_name_, sdbus::ObjectPath{OBJ_PATH});
+    proxy_ = sdbus::createProxy(*conn_, dest_name_, sdbus::ObjectPath{OBJ_PATH_});
     conn_->enterEventLoopAsync();
 
     sender_ = conn_->getUniqueName();
@@ -42,7 +42,7 @@ bool Portal::request(
   const std::string token = "tok" + std::to_string(++counter_);
   options["handle_token"] = sdbus::Variant{token};
 
-  sdbus::ObjectPath request_path{OBJ_PATH + "/request/" + sender_ + "/" + token};
+  sdbus::ObjectPath request_path{OBJ_PATH_ + "/request/" + sender_ + "/" + token};
   auto req = sdbus::createProxy(*conn_, dest_name_, request_path);
 
   req->uponSignal(request_signal_)

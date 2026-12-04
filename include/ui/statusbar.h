@@ -49,24 +49,24 @@ private:
   sf::Text display_pending_keys_;
   sf::Text display_modified_;
 
-  std::u32string filepath_;
+  std::u32string filepath_{U"[No document open]"};
   std::u32string last_truncated_;
-  float last_available_width_;
-  float max_filepath_width_;
+  float last_available_width_{-1.f};
+  float max_filepath_width_{};
 
-  std::size_t search_num_;
-  std::size_t total_search_results_;
-  bool search_details_changed_;
+  std::size_t search_num_{};
+  std::size_t total_search_results_{};
+  bool search_details_changed_{false};
 
-  bool document_edited_;
+  bool document_edited_{false};
 
-  std::size_t page_num_;
-  std::size_t total_pages_;
-  bool page_details_changed_;
+  std::size_t page_num_{};
+  std::size_t total_pages_{};
+  bool page_details_changed_{false};
 
-  bool move_up_;
-  float curr_x_;
-  float curr_y_;
+  bool move_up_{false};
+  float curr_x_{};
+  float curr_y_{};
 };
 
 } // namespace ui

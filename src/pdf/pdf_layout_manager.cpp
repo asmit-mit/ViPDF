@@ -9,11 +9,9 @@ PDFLayoutManager::PDFLayoutManager(
     core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages
 )
     : scheduler_(scheduler), pages_(pages) {
-  layout_mode_ = LayoutMode::Scrolling;
-  reset();
 }
 
-void PDFLayoutManager::setLayoutMode(LayoutMode mode) {
+void PDFLayoutManager::setLayoutMode(Mode mode) {
   layout_mode_ = mode;
   page_positions_dirty_ = true;
 }
@@ -33,7 +31,7 @@ void PDFLayoutManager::setBackPage(std::size_t idx) {
   back_page_ = idx;
 }
 
-LayoutMode PDFLayoutManager::getLayoutMode() const {
+PDFLayoutManager::Mode PDFLayoutManager::getLayoutMode() const {
   return layout_mode_;
 }
 
@@ -65,7 +63,7 @@ void PDFLayoutManager::setPagePosDirty() {
 }
 
 void PDFLayoutManager::panCurrentPage(sf::Vector2f delta) {
-  if (std::abs(delta.y) >= epsilon_) {
+  if (std::abs(delta.y) >= EPS_) {
     anchor_page_pos_before_scroll_ = pages_[anchor_page_].getPosition();
     scrolled_ = true;
   }
@@ -120,7 +118,7 @@ void PDFLayoutManager::updatePagePositions(const ui::VisualInfo &visual_state) {
   clampPageHorizontally(visual_state);
   discretizePosition(curr);
 
-  if (layout_mode_ == LayoutMode::SinglePage) {
+  if (layout_mode_ == Mode::SinglePage) {
     page_positions_dirty_ = false;
     return;
   }
@@ -157,7 +155,7 @@ void PDFLayoutManager::updatePagePositions(const ui::VisualInfo &visual_state) {
 void PDFLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
   anchor_page_changed_ = false;
 
-  if (need_initial_pos_ || layout_mode_ == LayoutMode::SinglePage || pages_.empty())
+  if (need_initial_pos_ || layout_mode_ == Mode::SinglePage || pages_.empty())
     return;
 
   if (!scrolled_)
@@ -174,7 +172,7 @@ void PDFLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
   if (y < center_y) {
     while (idx + 1 < pages_.size()) {
       const float next_h = pageSize(idx + 1, visual_state).y;
-      const float next_y = y + h * 0.5f + gap_ + next_h * 0.5f;
+      const float next_y = y + h * 0.5f + GAP_ + next_h * 0.5f;
       const float next_dist = std::abs(next_y - center_y);
       if (next_dist >= dist)
         break;
@@ -187,7 +185,7 @@ void PDFLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
   } else {
     while (idx > 0) {
       const float prev_h = pageSize(idx - 1, visual_state).y;
-      const float prev_y = y - h * 0.5f - gap_ - prev_h * 0.5f;
+      const float prev_y = y - h * 0.5f - GAP_ - prev_h * 0.5f;
       const float prev_dist = std::abs(prev_y - center_y);
       if (prev_dist >= dist)
         break;
@@ -223,7 +221,7 @@ bool PDFLayoutManager::anchorPageChanged() const {
 }
 
 void PDFLayoutManager::clampPageVertically(const ui::VisualInfo &visual_state) {
-  const bool single_page = layout_mode_ == LayoutMode::SinglePage;
+  const bool single_page = layout_mode_ == Mode::SinglePage;
   const bool is_first = single_page || anchor_page_ == 0;
   const bool is_last = single_page || anchor_page_ + 1 >= pages_.size();
 
@@ -279,7 +277,7 @@ void PDFLayoutManager::updateNeighbourPositions(const ui::VisualInfo &visual_sta
       const sf::Vector2f curr_size = pageSize(i, visual_state);
 
       pages_[i].setPosition(
-          {below_pos.x, below_pos.y - below_size.y * 0.5f - gap_ - curr_size.y * 0.5f}
+          {below_pos.x, below_pos.y - below_size.y * 0.5f - GAP_ - curr_size.y * 0.5f}
       );
       below_size = curr_size;
     }
@@ -292,7 +290,7 @@ void PDFLayoutManager::updateNeighbourPositions(const ui::VisualInfo &visual_sta
       const sf::Vector2f curr_size = pageSize(i, visual_state);
 
       pages_[i].setPosition(
-          {above_pos.x, above_pos.y + above_size.y * 0.5f + gap_ + curr_size.y * 0.5f}
+          {above_pos.x, above_pos.y + above_size.y * 0.5f + GAP_ + curr_size.y * 0.5f}
       );
       above_size = curr_size;
     }
