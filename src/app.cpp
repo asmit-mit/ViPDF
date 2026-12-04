@@ -25,10 +25,8 @@ std::string normalize(const std::string &s) {
 
 } // namespace
 
-App::App()
+ViPDF::ViPDF()
     : asset_dir_(utils::assetDir()), state_dir_(prepareState(asset_dir_)),
-      font_regular_(asset_dir_ / utils::FONT_REGULAR), font_bold_(asset_dir_ / utils::FONT_BOLD),
-      font_italic_(asset_dir_ / utils::FONT_ITALIC),
       font_library_(
           {(asset_dir_ / utils::FONT_REGULAR).c_str(),
            (asset_dir_ / utils::FONT_BOLD).c_str(),
@@ -61,10 +59,9 @@ App::App()
       password_dialog_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       external_link_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       cmdline_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
-      cmdline_completions_(font_library_, glyph_atlas_, font_regular_, font_italic_),
+      cmdline_completions_(font_library_, glyph_atlas_),
       external_link_dialog_(
-          font_regular_,
-          font_bold_,
+          font_library_,
           event_bus_,
           external_link_textbox_,
           config_reader_.getConfig(),
@@ -84,14 +81,14 @@ App::App()
                       return ui::InputDialog::Outcome::Dismiss;
                     return ui::InputDialog::Outcome::Retry;
                   },
-              .onAccept = [](core::EventBus &bus,
-                             const std::string &,
-                             const std::string &url) { bus.emit(core::Events::DBus::OpenLink, url); },
+              .onAccept =
+                  [](core::EventBus &bus, const std::string &, const std::string &url) {
+                    bus.emit(core::Events::DBus::OpenLink, url);
+                  },
           }
       ),
       password_dialog_(
-          font_regular_,
-          font_bold_,
+          font_library_,
           event_bus_,
           password_dialog_textbox_,
           config_reader_.getConfig(),
@@ -99,14 +96,16 @@ App::App()
               .focus = ui::UIElements::PasswordDialog,
               .title = "Enter password:",
               .mask = true,
-              .onAccept = [](core::EventBus &bus,
-                             const std::string &input,
-                             const std::string &) { bus.emit(core::Events::Dialog::SubmitPassword, input); },
-              .onCancel = [](core::EventBus &bus) { bus.emit(core::Events::Cmd::CloseDocument, true); },
+              .onAccept =
+                  [](core::EventBus &bus, const std::string &input, const std::string &) {
+                    bus.emit(core::Events::Dialog::SubmitPassword, input);
+                  },
+              .onCancel =
+                  [](core::EventBus &bus) { bus.emit(core::Events::Cmd::CloseDocument, true); },
           }
       ),
       cmdline_(
-          font_regular_,
+          font_library_.getSfFont(graphics::FontType::Regular),
           event_bus_,
           cmd_processor_,
           cmd_autocomplete_,
@@ -125,36 +124,25 @@ App::App()
           event_bus_,
           config_reader_.getConfig()
       ),
-      statusbar_(font_library_, glyph_atlas_, font_regular_, event_bus_, config_reader_.getConfig()),
-      notifications_(
-          font_library_,
-          glyph_atlas_,
-          font_regular_,
-          font_bold_,
-          event_bus_,
-          config_reader_.getConfig()
-      ),
+      statusbar_(font_library_, glyph_atlas_, event_bus_, config_reader_.getConfig()),
+      notifications_(font_library_, glyph_atlas_, event_bus_, config_reader_.getConfig()),
       hand_cursor_(sf::Cursor::Type::Hand), arrow_cursor_(sf::Cursor::Type::Arrow),
       text_cursor_(sf::Cursor::Type::Text) {
-  font_regular_.setSmooth(false);
-  font_bold_.setSmooth(false);
-  font_italic_.setSmooth(false);
-
   file_history_.setSaveUnique(true);
 
   initUI();
   registerEvents();
 }
 
-void App::markActive() {
+void ViPDF::markActive() {
   activity_clock_.restart();
 }
 
-bool App::needsContinuousFrames() const {
+bool ViPDF::needsContinuousFrames() const {
   return activity_clock_.getElapsedTime() < ACTIVE_GRACE_MS_;
 }
 
-void App::run() {
+void ViPDF::run() {
   while (window_.isOpen()) {
     const bool busy = needsContinuousFrames();
     processEvents(busy ? sf::Time::Zero : IDLE_WAIT_MS_);
@@ -208,12 +196,12 @@ void App::run() {
   }
 }
 
-void App::openDocument(std::string path) {
+void ViPDF::openDocument(std::string path) {
   pending_open_ = path;
   markActive();
 }
 
-void App::registerEvents() {
+void ViPDF::registerEvents() {
   event_bus_.subscribe<bool>(core::Events::Cmd::ClearFiles, [this](bool) {
     file_history_.clear();
   });
@@ -247,7 +235,8 @@ void App::registerEvents() {
             .emit(core::Events::UI::SetNotifMsg, std::string("Document saved in path: ") + document_.getFilePath());
       } else {
         document_.saveChanges(filepath);
-        event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Document saved in path: ") + filepath);
+        event_bus_
+            .emit(core::Events::UI::SetNotifMsg, std::string("Document saved in path: ") + filepath);
       }
     } catch (const std::runtime_error &e) {
       event_bus_.emit(core::Events::UI::SetNotifMsg, std::string(e.what()));
@@ -273,7 +262,8 @@ void App::registerEvents() {
       return;
     }
     if (document_.needsAuth()) {
-      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Unlock the document before printing it"));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::string("Unlock the document before printing it"));
       return;
     }
 
@@ -289,24 +279,25 @@ void App::registerEvents() {
     }
   });
 
-  event_bus_
-      .subscribe<const std::string &>(core::Events::DBus::OpenLink, [this](const std::string &url) {
-        if (link_opener_.openLink(url))
-          return;
+  event_bus_.subscribe<
+      const std::string &>(core::Events::DBus::OpenLink, [this](const std::string &url) {
+    if (link_opener_.openLink(url))
+      return;
 
-        clip::set_text(url);
-        event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("External link url copied to clipboard"));
-      });
+    clip::set_text(url);
+    event_bus_
+        .emit(core::Events::UI::SetNotifMsg, std::string("External link url copied to clipboard"));
+  });
 }
 
-fs::path App::prepareState(const fs::path &assets) {
+fs::path ViPDF::prepareState(const fs::path &assets) {
   fs::path dir = utils::stateDir();
   std::error_code ec;
   fs::create_directories(dir, ec);
   return dir;
 }
 
-void App::initUI() {
+void ViPDF::initUI() {
   sf::ContextSettings settings;
   settings.antiAliasingLevel = 8;
 
@@ -328,7 +319,7 @@ void App::initUI() {
   window_.setMouseCursor(arrow_cursor_);
 }
 
-bool App::processEvents(sf::Time wait) {
+bool ViPDF::processEvents(sf::Time wait) {
   bool any = false;
   while (const auto event = window_.pollEvent()) {
     any = true;
@@ -343,7 +334,7 @@ bool App::processEvents(sf::Time wait) {
   return any;
 }
 
-void App::handleEvent(const sf::Event &event) {
+void ViPDF::handleEvent(const sf::Event &event) {
   if (event.is<sf::Event::Closed>())
     window_.close();
 

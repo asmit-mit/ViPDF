@@ -6,13 +6,9 @@
 
 namespace ui {
 
-Completions::Completions(
-    const graphics::FontLibrary &font_lib,
-    graphics::GlyphAtlas &glyph_atlas,
-    const sf::Font &cmd_font,
-    const sf::Font &desc_font
-)
-    : cmd_font_(cmd_font), desc_font_(desc_font) {
+Completions::Completions(const graphics::FontLibrary &font_lib, graphics::GlyphAtlas &glyph_atlas)
+    : cmd_font_(font_lib.getSfFont(graphics::FontType::Regular)),
+      desc_font_(font_lib.getSfFont(graphics::FontType::Italic)) {
   selected_has_desc_ = false;
 
   for (std::size_t i = 0; i < MAX_LIST_ITEMS_; i++) {

@@ -12,7 +12,6 @@ public:
   explicit Statusbar(
       graphics::FontLibrary &font_lib,
       graphics::GlyphAtlas &glyph_atlas,
-      const sf::Font &font,
       core::EventBus &event_bus,
       const core::Config &config
   );

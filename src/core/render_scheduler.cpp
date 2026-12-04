@@ -201,13 +201,8 @@ void RenderScheduler::workerLoop(std::stop_token st, std::size_t idx) {
           image_cache_.put(key, std::move(slot.image));
       }
 
-      if (requeue) {
-        try {
-          requestLocked(key);
-        } catch (...) {
-          std::cerr << "Error requesting page in scheduler's worker loop\n";
-        }
-      }
+      if (requeue)
+        requestLocked(key);
     }
 
     active_jobs_--;

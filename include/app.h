@@ -28,9 +28,9 @@
 
 namespace fs = std::filesystem;
 
-class App {
+class ViPDF {
 public:
-  App();
+  ViPDF();
 
   void run();
   void openDocument(std::string path);
@@ -53,9 +53,6 @@ private:
 
   sf::RenderWindow window_;
   sf::View view_;
-  sf::Font font_regular_;
-  sf::Font font_bold_;
-  sf::Font font_italic_;
 
   graphics::FontLibrary font_library_;
   graphics::GlyphAtlas glyph_atlas_;

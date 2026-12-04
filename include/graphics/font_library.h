@@ -5,6 +5,7 @@
 #include <hb.h>
 #include FT_FREETYPE_H
 
+#include <SFML/Graphics.hpp>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -41,6 +42,7 @@ public:
 
   int getFontTypeForCodepoint(uint32_t codepoint, int default_type = FontType::Regular) const;
   Font *getFont(int type, uint32_t pixel_size) const;
+  const sf::Font &getSfFont(FontType type) const;
 
   bool empty() const;
   std::size_t size() const;
@@ -83,6 +85,7 @@ private:
 
   FT_Library library_ = nullptr;
 
+  std::array<sf::Font, 3> default_sf_font_;
   mutable std::vector<FT_Face> ft_fonts_{};
   mutable std::vector<std::string> fonts_paths_{};
   mutable std::vector<int> fonts_indices_{};

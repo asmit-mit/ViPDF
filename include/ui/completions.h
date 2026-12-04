@@ -10,12 +10,7 @@ namespace ui {
 
 class Completions : public Widget {
 public:
-  explicit Completions(
-      const graphics::FontLibrary &font_lib,
-      graphics::GlyphAtlas &glyph_atlas,
-      const sf::Font &cmd_font,
-      const sf::Font &desc_font
-  );
+  explicit Completions(const graphics::FontLibrary &font_lib, graphics::GlyphAtlas &glyph_atlas);
 
   void draw(sf::RenderTarget &window) const override;
   void update() override;

@@ -9,13 +9,13 @@ namespace ui {
 Notifications::Notifications(
     const graphics::FontLibrary &font_lib,
     graphics::GlyphAtlas &glyph_atlas,
-    const sf::Font &font_normal,
-    const sf::Font &font_bold,
     core::EventBus &event_bus,
     const core::Config &config
 )
-    : event_bus_(event_bus), font_library_(font_lib), font_normal_(font_normal),
-      font_bold_(font_bold), display_header_(font_bold, "Notification", utils::TEXT_SIZE + 2),
+    : event_bus_(event_bus), font_library_(font_lib),
+      font_normal_(font_lib.getSfFont(graphics::FontType::Regular)),
+      font_bold_(font_lib.getSfFont(graphics::FontType::Bold)),
+      display_header_(font_bold_, "Notification", utils::TEXT_SIZE + 2),
       display_msg_(font_lib, glyph_atlas, utils::TEXT_SIZE) {
   display_msg_.setFillColor(utils::hexToRGB(config.notification_msg_text_color));
   display_header_.setFillColor(utils::hexToRGB(config.notification_heading_text_color));
@@ -26,9 +26,10 @@ Notifications::Notifications(
   idle_color_ = utils::hexToRGB(config.notification_background_idle_color);
   hover_color_ = utils::hexToRGB(config.notification_background_hover_color);
 
-  event_bus_.subscribe<const std::string &>(core::Events::UI::SetNotifMsg, [this](const std::string &msg) {
-    show(msg);
-  });
+  event_bus_
+      .subscribe<const std::string &>(core::Events::UI::SetNotifMsg, [this](const std::string &msg) {
+        show(msg);
+      });
 }
 
 void Notifications::update() {

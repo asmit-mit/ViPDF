@@ -43,8 +43,7 @@ public:
 
 public:
   InputDialog(
-      const sf::Font &font_regular,
-      const sf::Font &font_bold,
+      const graphics::FontLibrary &font_lib,
       core::EventBus &event_bus,
       ui::Textbox &textbox,
       const core::Config &config,

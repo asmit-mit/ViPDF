@@ -12,11 +12,10 @@ namespace ui {
 Statusbar::Statusbar(
     graphics::FontLibrary &font_lib,
     graphics::GlyphAtlas &glyph_atlas,
-    const sf::Font &font,
     core::EventBus &event_bus,
     const core::Config &config
 )
-    : font_(font), event_bus_(event_bus),
+    : font_(font_lib.getSfFont(graphics::FontType::Regular)), event_bus_(event_bus),
       display_filepath_(font_lib, glyph_atlas, utils::TEXT_SIZE),
       display_search_state_(font_, "[]", utils::TEXT_SIZE),
       display_page_state_(font_, "[]", utils::TEXT_SIZE),
@@ -60,8 +59,9 @@ void Statusbar::subscribeToEvents() {
     draw_flag_ = true;
   });
 
-  event_bus_.subscribe<
-      std::pair<size_t, size_t>>(core::Events::UI::SetPdfPageNumber, [this](std::pair<size_t, size_t> state) {
+  event_bus_.subscribe<std::pair<
+      size_t,
+      size_t>>(core::Events::UI::SetPdfPageNumber, [this](std::pair<size_t, size_t> state) {
     page_num_ = state.first;
     total_pages_ = state.second;
     page_details_changed_ = true;

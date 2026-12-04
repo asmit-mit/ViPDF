@@ -20,13 +20,17 @@ FontLibrary::FontLibrary(const std::vector<const char *> &paths) {
   fonts_paths_.assign(slots, std::string{});
   fonts_indices_.assign(slots, 0);
 
-  try {
-    for (std::size_t i = 0; i < paths.size(); ++i)
-      tryLoadFont(static_cast<int>(i), paths[i]);
-  } catch (...) {
-    destroy();
-    throw;
+  for (std::size_t i = 0; i < default_sf_font_.size(); i++) {
+    bool ok = default_sf_font_[i].openFromFile(paths[i]);
+    default_sf_font_[i].setSmooth(false);
+    if (!ok) {
+      destroy();
+      throw std::runtime_error("Couldn't load font file into sf::Font");
+    }
   }
+
+  for (std::size_t i = 0; i < paths.size(); ++i)
+    tryLoadFont(static_cast<int>(i), paths[i]);
 }
 
 FontLibrary::~FontLibrary() {
@@ -144,14 +148,20 @@ Font *FontLibrary::getFont(int type, uint32_t pixel_size) const {
   return &ins->second;
 }
 
+const sf::Font &FontLibrary::getSfFont(FontType type) const {
+  return default_sf_font_[type];
+}
+
 void FontLibrary::tryLoadFont(int type, const char *path) {
   FT_Face face = nullptr;
 
   if (!path || FT_New_Face(library_, path, 0, &face) != 0) {
     const char *name = path ? path : "(null)";
 
-    if (type == FontType::Regular)
-      throw std::runtime_error(std::string("Failed to load latin font: ") + name);
+    if (type == FontType::Regular) {
+      destroy();
+      throw std::runtime_error("Couldn't load lating font file into FT_Font");
+    }
 
     std::cerr << "Warning: could not load " << name << " — skipping\n";
     return;

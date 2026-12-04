@@ -12,8 +12,6 @@ public:
   explicit Notifications(
       const graphics::FontLibrary &font_lib,
       graphics::GlyphAtlas &glyph_atlas,
-      const sf::Font &font_normal,
-      const sf::Font &font_bold,
       core::EventBus &event_bus,
       const core::Config &config
   );
