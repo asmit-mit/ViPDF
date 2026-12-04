@@ -50,6 +50,14 @@ std::vector<const Cmd *> CmdLoader::childrenOf(const std::string &scoped_key) co
   return res;
 }
 
+Events::Cmd CmdLoader::parseEvent(const std::string &name) const {
+  const auto event = json(name).get<Events::Cmd>();
+  if (json(event).get<std::string>() != name)
+    throwJsonReadError(std::format("unknown event '{}'", name));
+
+  return event;
+}
+
 std::size_t
 CmdLoader::parseCmd(const json &obj, const std::vector<std::string> &parent_keys, int depth) {
   if (!obj.is_object())
@@ -60,8 +68,10 @@ CmdLoader::parseCmd(const json &obj, const std::vector<std::string> &parent_keys
   cmd.description = requireField<std::string>(obj, "description");
 
   cmd.args = optionalField<int>(obj, "args");
-  cmd.event = optionalField<std::string>(obj, "event");
   cmd.default_arg = optionalField<std::string>(obj, "default_arg");
+
+  if (const auto event = optionalField<std::string>(obj, "event"))
+    cmd.event = parseEvent(*event);
 
   const auto cmp_type = optionalField<CmdCmpType>(obj, "cmp_type");
   cmd.cmp_type = cmp_type ? *cmp_type : CmdCmpType::Subcommand;

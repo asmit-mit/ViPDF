@@ -74,7 +74,7 @@ App::App()
               .title_bold = true,
               .message_prefix = "Do you want to visit: ",
               .message_suffix = "? [Y/n]",
-              .payload_event = "link.open_external",
+              .payload_event = core::Events::Dialog::OpenExternalLink,
               .onSubmit =
                   [](const std::string &input) {
                     const auto a = normalize(input);
@@ -86,7 +86,7 @@ App::App()
                   },
               .onAccept = [](core::EventBus &bus,
                              const std::string &,
-                             const std::string &url) { bus.emit("dbus.open_link", url); },
+                             const std::string &url) { bus.emit(core::Events::DBus::OpenLink, url); },
           }
       ),
       password_dialog_(
@@ -101,8 +101,8 @@ App::App()
               .mask = true,
               .onAccept = [](core::EventBus &bus,
                              const std::string &input,
-                             const std::string &) { bus.emit("password.submit", input); },
-              .onCancel = [](core::EventBus &bus) { bus.emit("cmd.close_document", true); },
+                             const std::string &) { bus.emit(core::Events::Dialog::SubmitPassword, input); },
+              .onCancel = [](core::EventBus &bus) { bus.emit(core::Events::Cmd::CloseDocument, true); },
           }
       ),
       cmdline_(
@@ -169,7 +169,7 @@ void App::run() {
     }
 
     if (document_.needsAuth() && focus_ != ui::UIElements::PasswordDialog)
-      event_bus_.emit("ui.focus", ui::UIElements::PasswordDialog);
+      event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PasswordDialog);
 
     event_bus_.update();
     document_view_.update();
@@ -214,11 +214,15 @@ void App::openDocument(std::string path) {
 }
 
 void App::registerEvents() {
-  event_bus_.subscribe<bool>("cmd.clear_files", [this](bool) { file_history_.clear(); });
-  event_bus_.subscribe<bool>("cmd.clear_search", [this](bool) { search_history_.clear(); });
-  event_bus_.subscribe<bool>("cmd.clear_commands", [this](bool) { cmd_history_.clear(); });
+  event_bus_.subscribe<bool>(core::Events::Cmd::ClearFiles, [this](bool) {
+    file_history_.clear();
+  });
+  event_bus_.subscribe<bool>(core::Events::Cmd::ClearSearch, [this](bool) {
+    search_history_.clear();
+  });
+  event_bus_.subscribe<bool>(core::Events::Cmd::ClearCmds, [this](bool) { cmd_history_.clear(); });
 
-  event_bus_.subscribe<bool>("cmd.quit", [this](bool close) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::Quit, [this](bool close) {
     render_scheduler_.quiesce();
     render_scheduler_.clearCache();
     renderer_.clearCache();
@@ -226,30 +230,31 @@ void App::registerEvents() {
     window_.close();
   });
 
-  event_bus_.subscribe<const std::string &>("cmd.write", [this](const std::string &filepath) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::Write, [this](const std::string &filepath) {
     if (!document_.isOpen()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
     if (!document_.hasChanges())
       return;
-    event_bus_.emit("statusbar.document_edited", false);
+    event_bus_.emit(core::Events::UI::SetPdfEditMark, false);
 
     try {
       if (filepath == "%") {
         document_.saveChanges();
         event_bus_
-            .emit("notification.msg", std::string("Document saved in path: ") + document_.getFilePath());
+            .emit(core::Events::UI::SetNotifMsg, std::string("Document saved in path: ") + document_.getFilePath());
       } else {
         document_.saveChanges(filepath);
-        event_bus_.emit("notification.msg", std::string("Document saved in path: ") + filepath);
+        event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Document saved in path: ") + filepath);
       }
     } catch (const std::runtime_error &e) {
-      event_bus_.emit("notification.msg", std::string(e.what()));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string(e.what()));
     }
   });
 
-  event_bus_.subscribe<ui::CursorType>("ui.cursor_type", [this](ui::CursorType type) {
+  event_bus_.subscribe<ui::CursorType>(core::Events::UI::SetCurosrType, [this](ui::CursorType type) {
     if (type == ui::CursorType::Arrow)
       window_.setMouseCursor(arrow_cursor_);
     else if (type == ui::CursorType::Text)
@@ -258,17 +263,17 @@ void App::registerEvents() {
       window_.setMouseCursor(hand_cursor_);
   });
 
-  event_bus_.subscribe<ui::UIElements>("ui.focus", [this](ui::UIElements focus) {
+  event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     focus_ = focus;
   });
 
-  event_bus_.subscribe<bool>("dbus.print_file", [this](bool) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::PrintFile, [this](bool) {
     if (!document_.isOpen()) {
-      event_bus_.emit("notification.msg", std::string("No document open to print"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document open to print"));
       return;
     }
     if (document_.needsAuth()) {
-      event_bus_.emit("notification.msg", std::string("Unlock the document before printing it"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Unlock the document before printing it"));
       return;
     }
 
@@ -276,21 +281,22 @@ void App::registerEvents() {
     case dbus::FilePrinter::PrintStatus::Started:
       break;
     case dbus::FilePrinter::PrintStatus::Busy:
-      event_bus_.emit("notification.msg", std::string("A print is already in progress"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("A print is already in progress"));
       break;
     case dbus::FilePrinter::PrintStatus::Unavailable:
-      event_bus_.emit("notification.msg", std::string("File printing is not available"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("File printing is not available"));
       break;
     }
   });
 
-  event_bus_.subscribe<const std::string &>("dbus.open_link", [this](const std::string &url) {
-    if (link_opener_.openLink(url))
-      return;
+  event_bus_
+      .subscribe<const std::string &>(core::Events::DBus::OpenLink, [this](const std::string &url) {
+        if (link_opener_.openLink(url))
+          return;
 
-    clip::set_text(url);
-    event_bus_.emit("notification.msg", std::string("External link url copied to clipboard"));
-  });
+        clip::set_text(url);
+        event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("External link url copied to clipboard"));
+      });
 }
 
 fs::path App::prepareState(const fs::path &assets) {
@@ -363,11 +369,11 @@ void App::handleEvent(const sf::Event &event) {
     if (const auto *key = event.getIf<sf::Event::KeyPressed>()) {
       if (key->code == sf::Keyboard::Key::Semicolon && key->shift &&
           focus_ != ui::UIElements::Cmdline) {
-        event_bus_.emit("ui.focus", ui::UIElements::Cmdline);
+        event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::Cmdline);
         cmdline_.setMode(ui::Cmdline::Mode::Cmd);
       }
       if (key->code == sf::Keyboard::Key::Slash && focus_ != ui::UIElements::Cmdline) {
-        event_bus_.emit("ui.focus", ui::UIElements::Cmdline);
+        event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::Cmdline);
         cmdline_.setMode(ui::Cmdline::Mode::Search);
       }
     }

@@ -45,13 +45,13 @@ InputDialog::InputDialog(
 
   setPayload("");
 
-  if (!spec_.payload_event.empty()) {
+  if (spec_.payload_event != core::Events::Dialog::None) {
     event_bus_.subscribe<const std::string &>(spec_.payload_event, [this](const std::string &p) {
       setPayload(p);
     });
   }
 
-  event_bus_.subscribe<ui::UIElements>("ui.focus", [this](ui::UIElements focus) {
+  event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     const bool was_visible = visible_;
     visible_ = focus == spec_.focus;
 
@@ -100,7 +100,7 @@ void InputDialog::hide() {
 
 void InputDialog::computeLayout() {
   has_message_ = !spec_.message_prefix.empty() || !spec_.message_suffix.empty() ||
-                 !spec_.payload_event.empty();
+                 spec_.payload_event != core::Events::Dialog::None;
   title_height_ = std::ceil(title_text_.getFont().getLineSpacing(title_text_.getCharacterSize()));
   message_height_ = has_message_ ? std::ceil(message_text_.getFont().getLineSpacing(
                                        message_text_.getCharacterSize()
@@ -142,7 +142,7 @@ void InputDialog::handleEvent(const sf::Event &event) {
       payload_.clear();
       if (spec_.onCancel)
         spec_.onCancel(event_bus_);
-      event_bus_.emit("ui.focus", spec_.return_focus);
+      event_bus_.emit(core::Events::UI::SetFocus, spec_.return_focus);
       return;
     }
 
@@ -159,7 +159,7 @@ void InputDialog::handleEvent(const sf::Event &event) {
       case Outcome::Dismiss:
         hide();
         payload_.clear();
-        event_bus_.emit("ui.focus", spec_.return_focus);
+        event_bus_.emit(core::Events::UI::SetFocus, spec_.return_focus);
         break;
 
       case Outcome::Accept:
@@ -167,7 +167,7 @@ void InputDialog::handleEvent(const sf::Event &event) {
         hide();
         payload_.clear();
         if (spec_.refocus_on_accept)
-          event_bus_.emit("ui.focus", spec_.return_focus);
+          event_bus_.emit(core::Events::UI::SetFocus, spec_.return_focus);
         if (spec_.onAccept)
           spec_.onAccept(event_bus_, input, payload);
         break;

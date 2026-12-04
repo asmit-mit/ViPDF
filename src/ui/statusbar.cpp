@@ -39,19 +39,21 @@ Statusbar::Statusbar(
 }
 
 void Statusbar::subscribeToEvents() {
-  event_bus_.subscribe<ui::UIElements>("ui.focus", [this](ui::UIElements focus) {
+  event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     const bool move_up = focus == ui::UIElements::Cmdline;
     if (move_up != move_up_)
       draw_flag_ = true;
     move_up_ = move_up;
   });
 
-  event_bus_.subscribe<std::string>("statusbar.pdf_path", [this](const std::string &filepath) {
-    setFilepath(utf8::utf8to32(filepath));
-  });
+  event_bus_
+      .subscribe<std::string>(core::Events::UI::SetPdfPath, [this](const std::string &filepath) {
+        setFilepath(utf8::utf8to32(filepath));
+      });
 
-  event_bus_.subscribe<
-      std::pair<size_t, size_t>>("statusbar.search_state", [this](std::pair<size_t, size_t> state) {
+  event_bus_.subscribe<std::pair<
+      size_t,
+      size_t>>(core::Events::UI::SetPdfSearchState, [this](std::pair<size_t, size_t> state) {
     search_num_ = state.first + 1;
     total_search_results_ = state.second;
     search_details_changed_ = true;
@@ -59,24 +61,25 @@ void Statusbar::subscribeToEvents() {
   });
 
   event_bus_.subscribe<
-      std::pair<size_t, size_t>>("statusbar.page_state", [this](std::pair<size_t, size_t> state) {
+      std::pair<size_t, size_t>>(core::Events::UI::SetPdfPageNumber, [this](std::pair<size_t, size_t> state) {
     page_num_ = state.first;
     total_pages_ = state.second;
     page_details_changed_ = true;
     draw_flag_ = true;
   });
 
-  event_bus_.subscribe<float>("statusbar.page_zoom", [this](float zoom) {
+  event_bus_.subscribe<float>(core::Events::UI::SetPdfPageZoom, [this](float zoom) {
     display_zoom_.setString("[" + std::to_string(static_cast<int>(zoom * 100)) + "%]");
     draw_flag_ = true;
   });
 
-  event_bus_.subscribe<std::string>("statusbar.pending_keys", [this](std::string pending_keys) {
-    display_pending_keys_.setString(pending_keys);
-    draw_flag_ = true;
-  });
+  event_bus_
+      .subscribe<std::string>(core::Events::UI::SetPendingKeys, [this](std::string pending_keys) {
+        display_pending_keys_.setString(pending_keys);
+        draw_flag_ = true;
+      });
 
-  event_bus_.subscribe<bool>("statusbar.document_edited", [this](bool edited) {
+  event_bus_.subscribe<bool>(core::Events::UI::SetPdfEditMark, [this](bool edited) {
     document_edited_ = edited;
     draw_flag_ = true;
   });

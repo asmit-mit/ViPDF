@@ -100,7 +100,7 @@ void DocumentView::update() {
   // update zoom and rotation if timer up
   if (view_controller_.canUpdatePages()) {
     requestVisiblePages(layout_manager_.getAnchorPage(), view_state.zoom, view_state.rotate, recolor_);
-    event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+    event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
     view_controller_.clearPendingUpdates();
   }
 
@@ -165,7 +165,8 @@ void DocumentView::update() {
   anchor_page = layout_manager_.getAnchorPage();
   if (layout_manager_.anchorPageChanged()) {
     requestVisiblePages(anchor_page, view_state.zoom, view_state.rotate, recolor_);
-    event_bus_.emit("statusbar.page_state", std::make_pair(anchor_page + 1, document_.pageCount()));
+    event_bus_
+        .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(anchor_page + 1, document_.pageCount()));
   }
 
   front_page = layout_manager_.getFrontPage();
@@ -195,7 +196,7 @@ void DocumentView::update() {
 
   if (focus_update_ && !should_take_input_) {
     input_handler_.reset();
-    event_bus_.emit("statusbar.pending_keys", std::string(""));
+    event_bus_.emit(core::Events::UI::SetPendingKeys, std::string(""));
     focus_update_ = false;
   }
 }
@@ -218,18 +219,19 @@ void DocumentView::handleEvent(const sf::Event &event) {
     }
 
     if (event.is<sf::Event::KeyPressed>())
-      event_bus_.emit("statusbar.pending_keys", input_handler_.pendingText());
+      event_bus_.emit(core::Events::UI::SetPendingKeys, input_handler_.pendingText());
 
     if (const auto *scroll = event.getIf<sf::Event::MouseWheelScrolled>())
       handleScroll(*scroll);
   }
 
   if (const auto *mouse = event.getIf<sf::Event::MouseButtonPressed>()) {
-    if (mouse->button == sf::Mouse::Button::Right) {
-      event_bus_
-          .emit("ui.context_menu", std::make_pair(mouse->position, ContextMenu::Context::Selection));
-      return;
-    }
+    // if (mouse->button == sf::Mouse::Button::Right) {
+    //   event_bus_
+    //       .emit("ui.context_menu", std::make_pair(mouse->position,
+    //       ContextMenu::Context::Selection));
+    //   return;
+    // }
 
     if (mouse->button == sf::Mouse::Button::Left) {
       if (selection_controller_.isShowingSelection())
@@ -268,7 +270,7 @@ void DocumentView::handleEvent(const sf::Event &event) {
       break;
     }
 
-    event_bus_.emit("ui.cursor_type", cursor);
+    event_bus_.emit(core::Events::UI::SetCurosrType, cursor);
   }
 
   if (const auto *mouse = event.getIf<sf::Event::MouseButtonReleased>()) {
@@ -286,14 +288,14 @@ void DocumentView::handleEvent(const sf::Event &event) {
             scroll_to_ = ScrollTo::LINK;
           }
         } else {
-          event_bus_.emit("link.open_external", link->url);
-          event_bus_.emit("ui.focus", ui::UIElements::ExternalLinkDialog);
+          event_bus_.emit(core::Events::Dialog::OpenExternalLink, link->url);
+          event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::ExternalLinkDialog);
         }
       }
 
       if (img) {
         selection_controller_.setSelectedImage(img);
-        event_bus_.emit("notification.msg", std::string("Image has been selected"));
+        event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Image has been selected"));
       }
     }
 
@@ -427,7 +429,7 @@ void DocumentView::execute(const core::InputCmd<DocumentAction> &cmd) {
     selection_controller_.reset();
     search_controller_.hideSearchResults();
     emitSearchState(false);
-    event_bus_.emit("statusbar.pending_keys", std::string(""));
+    event_bus_.emit(core::Events::UI::SetPendingKeys, std::string(""));
     break;
   }
 }
@@ -439,7 +441,7 @@ void DocumentView::panBy(sf::Vector2f delta) {
 
 void DocumentView::zoomBy(float delta) {
   view_controller_.setZoom(view_controller_.getState().zoom + delta);
-  event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+  event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 }
 
 void DocumentView::fitPage() {
@@ -454,7 +456,7 @@ void DocumentView::fitPage() {
   const float zoom_x = viewable_w / static_cast<float>(page_dims.x);
   const float zoom_y = viewable_h / static_cast<float>(page_dims.y);
   view_controller_.setZoom(std::min(zoom_x, zoom_y));
-  event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+  event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 }
 
 void DocumentView::fitWidth() {
@@ -465,7 +467,7 @@ void DocumentView::fitWidth() {
     return;
 
   view_controller_.setZoom(window_size_.x / static_cast<float>(page_dims.x));
-  event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+  event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 }
 
 void DocumentView::gotoPage(std::optional<std::size_t> one_based, std::size_t fallback) {
@@ -495,13 +497,14 @@ void DocumentView::copySelection() {
     if (img) {
       const bool ok = utils::copyImageToClipboard(document_.cloneContext().get(), img);
       event_bus_
-          .emit("notification.msg", std::string(ok ? "Copied image to clipboard" : "Failed to copy image"));
+          .emit(core::Events::UI::SetNotifMsg, std::string(ok ? "Copied image to clipboard" : "Failed to copy image"));
     }
   } else {
     const std::string text = selection_controller_.copySelection();
     if (!text.empty()) {
       clip::set_text(text);
-      event_bus_.emit("notification.msg", std::string("Copied selected text to clipboard"));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::string("Copied selected text to clipboard"));
     }
   }
 
@@ -511,7 +514,7 @@ void DocumentView::copySelection() {
 void DocumentView::emitSearchState(bool show) {
   const std::size_t curr = search_controller_.getCurrSearchResult();
   const std::size_t total = search_controller_.getTotalSearchResult();
-  event_bus_.emit("statusbar.search_state", std::make_pair(curr, show ? total : 0));
+  event_bus_.emit(core::Events::UI::SetPdfSearchState, std::make_pair(curr, show ? total : 0));
 }
 
 void DocumentView::addAnnotation(enum pdf_annot_type type, int color_index) {
@@ -563,9 +566,9 @@ void DocumentView::onOpenDocument(const std::string &filepath) {
     pending_rotate_update_.reset();
     pending_page_swtich_ = 0;
 
-    event_bus_.emit("statusbar.pdf_path", absolute_path);
-    event_bus_.emit("statusbar.page_state", std::make_pair(0, document_.pageCount()));
-    event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+    event_bus_.emit(core::Events::UI::SetPdfPath, absolute_path);
+    event_bus_.emit(core::Events::UI::SetPdfPageNumber, std::make_pair(0, document_.pageCount()));
+    event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 
     file_history_.add(absolute_path);
     bookmark_manager_.setDocumentPath(absolute_path);
@@ -575,10 +578,10 @@ void DocumentView::onOpenDocument(const std::string &filepath) {
     document_.closeDocument();
     bookmark_manager_.resetPath();
     draw_flag_ = true;
-    event_bus_.emit("statusbar.pdf_path", std::string("[No document open]"));
+    event_bus_.emit(core::Events::UI::SetPdfPath, std::string("[No document open]"));
     event_bus_
-        .emit("statusbar.page_state", std::make_pair(static_cast<std::size_t>(0), static_cast<std::size_t>(0)));
-    event_bus_.emit("notification.msg", std::string(e.what()));
+        .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(static_cast<std::size_t>(0), static_cast<std::size_t>(0)));
+    event_bus_.emit(core::Events::UI::SetNotifMsg, std::string(e.what()));
   }
 
   scheduler_.resume();
@@ -592,19 +595,19 @@ void DocumentView::onCloseDocument() {
   document_.closeDocument();
   bookmark_manager_.resetPath();
   draw_flag_ = true;
-  event_bus_.emit("statusbar.pdf_path", std::string("[No document open]"));
+  event_bus_.emit(core::Events::UI::SetPdfPath, std::string("[No document open]"));
   event_bus_
-      .emit("statusbar.page_state", std::make_pair(static_cast<std::size_t>(0), static_cast<std::size_t>(0)));
+      .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(static_cast<std::size_t>(0), static_cast<std::size_t>(0)));
 }
 
 void DocumentView::onSwitchPage(int page_idx) {
   if (!canWorkWithDocument()) {
-    event_bus_.emit("notification.msg", std::string("No document currently open"));
+    event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
     return;
   }
 
   if (page_idx < 0 || page_idx >= static_cast<int>(document_.pageCount())) {
-    event_bus_.emit("notification.msg", std::string("Page number out of range"));
+    event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Page number out of range"));
     return;
   }
 
@@ -612,12 +615,13 @@ void DocumentView::onSwitchPage(int page_idx) {
   VisualInfo view_state = view_controller_.getState();
   requestVisiblePages(anchor_page, view_state.zoom, view_state.rotate, recolor_);
   layout_manager_.setAnchorPage(anchor_page);
-  event_bus_.emit("statusbar.page_state", std::make_pair(anchor_page + 1, document_.pageCount()));
+  event_bus_
+      .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(anchor_page + 1, document_.pageCount()));
 }
 
 void DocumentView::onSearchPage(const std::u32string &text) {
   if (!canWorkWithDocument()) {
-    event_bus_.emit("notification.msg", std::string("No document open to search"));
+    event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document open to search"));
     return;
   }
 
@@ -626,15 +630,16 @@ void DocumentView::onSearchPage(const std::u32string &text) {
   std::size_t total = search_controller_.getTotalSearchResult();
 
   if (!closest_page) {
-    event_bus_.emit("statusbar.search_state", std::make_pair(curr, total));
-    event_bus_.emit("notification.msg", std::string("No match found for: ") + utf8::utf32to8(text));
+    event_bus_.emit(core::Events::UI::SetPdfSearchState, std::make_pair(curr, total));
+    event_bus_
+        .emit(core::Events::UI::SetNotifMsg, std::string("No match found for: ") + utf8::utf32to8(text));
     return;
   }
 
   if (closest_page != static_cast<int>(layout_manager_.getAnchorPage()))
     pending_page_swtich_ = (*closest_page);
 
-  event_bus_.emit("statusbar.search_state", std::make_pair(curr, total));
+  event_bus_.emit(core::Events::UI::SetPdfSearchState, std::make_pair(curr, total));
 }
 
 void DocumentView::onAnnotate(std::vector<std::size_t> pages) {
@@ -645,25 +650,26 @@ void DocumentView::onAnnotate(std::vector<std::size_t> pages) {
     pages_[page].reset(false);
   scheduler_.refreshPages(pages);
   selection_controller_.reset();
-  event_bus_.emit("statusbar.document_edited", document_.hasChanges());
+  event_bus_.emit(core::Events::UI::SetPdfEditMark, document_.hasChanges());
 }
 
 void DocumentView::onAuthenticate() {
   resetView();
 
-  event_bus_.emit("ui.focus", ui::UIElements::PDFView);
-  event_bus_.emit("statusbar.page_state", std::make_pair(0, document_.pageCount()));
-  event_bus_.emit("statusbar.page_zoom", view_controller_.getState().zoom);
+  event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
+  event_bus_.emit(core::Events::UI::SetPdfPageNumber, std::make_pair(0, document_.pageCount()));
+  event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 }
 
 void DocumentView::registerEvents() {
-  event_bus_.subscribe<std::string>("cmd.open_document", [this](const std::string &filepath) {
-    onOpenDocument(filepath);
-  });
+  event_bus_
+      .subscribe<std::string>(core::Events::Cmd::OpenDocument, [this](const std::string &filepath) {
+        onOpenDocument(filepath);
+      });
 
-  event_bus_.subscribe<bool>("cmd.reload_document", [this](bool) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::ReloadDocument, [this](bool) {
     if (!document_.isOpen()) {
-      event_bus_.emit("notification.msg", std::string("No document open to reload"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document open to reload"));
       return;
     }
 
@@ -676,35 +682,41 @@ void DocumentView::registerEvents() {
     pending_page_swtich_ = curr_page;
     pending_page_scroll_ = scroll;
     scroll_to_ = ScrollTo::RELOAD;
-    event_bus_.emit("statusbar.document_edited", document_.hasChanges());
+    event_bus_.emit(core::Events::UI::SetPdfEditMark, document_.hasChanges());
   });
 
-  event_bus_.subscribe<bool>("cmd.close_document", [this](bool) { onCloseDocument(); });
+  event_bus_.subscribe<bool>(core::Events::Cmd::CloseDocument, [this](bool) { onCloseDocument(); });
 
-  event_bus_.subscribe<int>("cmd.switch_page", [this](int page_num) {
+  event_bus_.subscribe<int>(core::Events::Cmd::SwitchPage, [this](int page_num) {
     pending_page_swtich_ = page_num - 1;
   });
 
-  event_bus_.subscribe<bool>("cmd.hl", [this](bool) { search_controller_.showSearchResults(); });
-  event_bus_.subscribe<bool>("cmd.nohl", [this](bool) { search_controller_.hideSearchResults(); });
+  event_bus_.subscribe<bool>(core::Events::Cmd::Highlight, [this](bool) {
+    search_controller_.showSearchResults();
+  });
+  event_bus_.subscribe<bool>(core::Events::Cmd::NoHighlight, [this](bool) {
+    search_controller_.hideSearchResults();
+  });
 
-  event_bus_.subscribe<bool>("layout.single", [this](bool) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::LayoutSinglePage, [this](bool) {
     layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::SinglePage);
   });
-  event_bus_.subscribe<bool>("layout.scroll", [this](bool) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::LayoutScroll, [this](bool) {
     layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::Scrolling);
   });
 
-  event_bus_.subscribe<std::string>("password.submit", [this](std::string password) {
-    if (document_.authenticate(password))
-      onAuthenticate();
-    else
-      event_bus_.emit("ui.focus", ui::UIElements::PasswordDialog);
-  });
+  event_bus_
+      .subscribe<std::string>(core::Events::Dialog::SubmitPassword, [this](std::string password) {
+        if (document_.authenticate(password))
+          onAuthenticate();
+        else
+          event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PasswordDialog);
+      });
 
-  event_bus_.subscribe<const std::string &>("mark.add", [this](const std::string &label) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::MarkAdd, [this](const std::string &label) {
     if (!canWorkWithDocument()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
 
@@ -717,24 +729,29 @@ void DocumentView::registerEvents() {
     );
 
     if (ok)
-      event_bus_.emit("notification.msg", std::format("Global mark \"{}\" added", label));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::format("Global mark \"{}\" added", label));
     else
       event_bus_
-          .emit("notification.msg", std::format("Global mark with name \"{}\" already exists", label));
+          .emit(core::Events::UI::SetNotifMsg, std::format("Global mark with name \"{}\" already exists", label));
   });
 
-  event_bus_.subscribe<const std::string &>("mark.del", [this](const std::string &name) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::MarkDel, [this](const std::string &name) {
     const bool ok = global_marks_.remove(name);
     if (ok)
-      event_bus_.emit("notification.msg", std::format("Global mark \"{}\" deleted", name));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Global mark \"{}\" deleted", name));
     else
-      event_bus_.emit("notification.msg", std::format("Global mark \"{}\" does not exist", name));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Global mark \"{}\" does not exist", name));
   });
 
-  event_bus_.subscribe<const std::string &>("mark.jump", [this](const std::string &name) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::MarkJump, [this](const std::string &name) {
     const auto mark = global_marks_.getMark(name);
     if (!mark) {
-      event_bus_.emit("notification.msg", std::format("Global mark \"{}\" does not exist", name));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Global mark \"{}\" does not exist", name));
       return;
     }
 
@@ -752,11 +769,12 @@ void DocumentView::registerEvents() {
     }
   });
 
-  event_bus_.subscribe<bool>("mark.clear", [this](bool) { global_marks_.clear(); });
+  event_bus_.subscribe<bool>(core::Events::Cmd::MarkClear, [this](bool) { global_marks_.clear(); });
 
-  event_bus_.subscribe<const std::string &>("bmark.add", [this](const std::string &label) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::BmarkAdd, [this](const std::string &label) {
     if (!canWorkWithDocument()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
 
@@ -772,42 +790,48 @@ void DocumentView::registerEvents() {
 
     if (res == core::BookmarkManager::AddResult::DuplicateLabel)
       event_bus_
-          .emit("notification.msg", std::format("Bookmark with name \"{}\" already exists", display_label));
+          .emit(core::Events::UI::SetNotifMsg, std::format("Bookmark with name \"{}\" already exists", display_label));
     else if (res == core::BookmarkManager::AddResult::Ok)
-      event_bus_.emit("notification.msg", std::format("Bookmark \"{}\" added", display_label));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Bookmark \"{}\" added", display_label));
   });
 
-  event_bus_.subscribe<const std::string &>("bmark.del", [this](const std::string &label) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::BmarkDel, [this](const std::string &label) {
     if (!canWorkWithDocument()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
 
     if (bookmark_manager_.removeBookmark(label))
-      event_bus_.emit("notification.msg", std::format("Bookmark \"{}\" deleted", label));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::format("Bookmark \"{}\" deleted", label));
     else
-      event_bus_.emit("notification.msg", std::format("Bookmark \"{}\" does not exist", label));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Bookmark \"{}\" does not exist", label));
   });
 
-  event_bus_.subscribe<bool>("bmark.clear", [this](bool) {
+  event_bus_.subscribe<bool>(core::Events::Cmd::BmarkClear, [this](bool) {
     if (!canWorkWithDocument()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
 
     const int count = bookmark_manager_.removeAllBookmarks();
-    event_bus_.emit("notification.msg", std::format("Removed {} bookmarks from document", count));
+    event_bus_
+        .emit(core::Events::UI::SetNotifMsg, std::format("Removed {} bookmarks from document", count));
   });
 
-  event_bus_.subscribe<const std::string &>("bmark.jump", [this](const std::string &label) {
+  event_bus_.subscribe<
+      const std::string &>(core::Events::Cmd::BmarkJump, [this](const std::string &label) {
     if (!canWorkWithDocument()) {
-      event_bus_.emit("notification.msg", std::string("No document currently open"));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("No document currently open"));
       return;
     }
 
     const auto bmark = bookmark_manager_.getBookmarkByLabel(label);
     if (!bmark) {
-      event_bus_.emit("notification.msg", std::format("Bookmark \"{}\" does not exist", label));
+      event_bus_
+          .emit(core::Events::UI::SetNotifMsg, std::format("Bookmark \"{}\" does not exist", label));
       return;
     }
 
@@ -818,11 +842,12 @@ void DocumentView::registerEvents() {
     scroll_to_ = ScrollTo::BOOKMARK;
   });
 
-  event_bus_.subscribe<const std::u32string &>("cmd.search", [this](const std::u32string &text) {
+  event_bus_.subscribe<
+      const std::u32string &>(core::Events::Cmd::Search, [this](const std::u32string &text) {
     onSearchPage(text);
   });
 
-  event_bus_.subscribe<ui::UIElements>("ui.focus", [this](ui::UIElements focus) {
+  event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     bool prev = should_take_input_;
     should_take_input_ = focus == ui::UIElements::PDFView;
     focus_update_ = prev != should_take_input_;
@@ -1100,7 +1125,7 @@ void DocumentView::resetView() {
   emitSearchState(false);
 
   draw_flag_ = true;
-  event_bus_.emit("statusbar.pending_keys", std::string(""));
+  event_bus_.emit(core::Events::UI::SetPendingKeys, std::string(""));
 }
 
 bool DocumentView::isPageSwitchAction(DocumentAction action) {

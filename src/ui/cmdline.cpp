@@ -39,7 +39,7 @@ Cmdline::Cmdline(
   completions_.setLeftHighlightColor(utils::hexToRGB(config.completions_highlight_color));
   completions_.setRightHighlightColor(utils::hexToRGB(config.completions_highlight_color));
 
-  event_bus_.subscribe<ui::UIElements>("ui.focus", [this](ui::UIElements focus) {
+  event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     const bool was_visible = visible_;
     visible_ = focus == ui::UIElements::Cmdline;
 
@@ -165,7 +165,7 @@ bool Cmdline::executeCmd(Action action) {
       textbox_.setText(original_string_);
       return true;
     }
-    event_bus_.emit("ui.focus", ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
     cmd_history_.reset();
     return false;
 
@@ -181,9 +181,9 @@ bool Cmdline::executeCmd(Action action) {
     try {
       cmd_processor_.runCommand(textbox_.getText());
     } catch (const std::runtime_error &e) {
-      event_bus_.emit("notification.msg", std::string(e.what()));
+      event_bus_.emit(core::Events::UI::SetNotifMsg, std::string(e.what()));
     }
-    event_bus_.emit("ui.focus", ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
     reset();
     return false;
 
@@ -216,12 +216,12 @@ bool Cmdline::executeCmd(Action action) {
 bool Cmdline::executeSearch(Action action) {
   switch (action) {
   case Action::Cancel:
-    event_bus_.emit("ui.focus", ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
     break;
   case Action::Submit:
     search_history_.add(textbox_.getText());
-    event_bus_.emit("cmd.search", textbox_.getTextU32());
-    event_bus_.emit("ui.focus", ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::Cmd::Search, textbox_.getTextU32());
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
     break;
   case Action::HistoryPrev:
     textbox_.setText(search_history_.getPrevious());

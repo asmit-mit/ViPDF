@@ -26,7 +26,7 @@ Notifications::Notifications(
   idle_color_ = utils::hexToRGB(config.notification_background_idle_color);
   hover_color_ = utils::hexToRGB(config.notification_background_hover_color);
 
-  event_bus_.subscribe<const std::string &>("notification.msg", [this](const std::string &msg) {
+  event_bus_.subscribe<const std::string &>(core::Events::UI::SetNotifMsg, [this](const std::string &msg) {
     show(msg);
   });
 }

@@ -30,7 +30,7 @@ public:
 
     std::string message_prefix;
     std::string message_suffix;
-    std::string payload_event;
+    core::Events::Dialog payload_event{core::Events::Dialog::None};
 
     ui::UIElements return_focus = ui::UIElements::PDFView;
     bool refocus_on_accept = true;

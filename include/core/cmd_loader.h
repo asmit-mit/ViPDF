@@ -4,10 +4,13 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include <json.hpp>
+
+#include "core/event_bus.h"
 
 namespace core {
 
@@ -30,10 +33,37 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 )
 
+NLOHMANN_JSON_SERIALIZE_ENUM(
+    Events::Cmd,
+    {
+        {Events::Cmd::OpenDocument, "cmd.open_document"},
+        {Events::Cmd::ReloadDocument, "cmd.reload_document"},
+        {Events::Cmd::CloseDocument, "cmd.close_document"},
+        {Events::Cmd::ClearFiles, "cmd.clear_files"},
+        {Events::Cmd::ClearSearch, "cmd.clear_search"},
+        {Events::Cmd::ClearCmds, "cmd.clear_commands"},
+        {Events::Cmd::Quit, "cmd.quit"},
+        {Events::Cmd::Write, "cmd.write"},
+        {Events::Cmd::BmarkAdd, "cmd.bmark_add"},
+        {Events::Cmd::BmarkDel, "cmd.bmark_del"},
+        {Events::Cmd::BmarkJump, "cmd.bmark_jump"},
+        {Events::Cmd::BmarkClear, "cmd.bmark_clear"},
+        {Events::Cmd::MarkAdd, "cmd.mark_add"},
+        {Events::Cmd::MarkDel, "cmd.mark_del"},
+        {Events::Cmd::MarkJump, "cmd.mark_jump"},
+        {Events::Cmd::MarkClear, "cmd.mark_clear"},
+        {Events::Cmd::LayoutSinglePage, "cmd.layout_single"},
+        {Events::Cmd::LayoutScroll, "cmd.layout_scroll"},
+        {Events::Cmd::NoHighlight, "cmd.nohl"},
+        {Events::Cmd::Highlight, "cmd.hl"},
+        {Events::Cmd::PrintFile, "cmd.print_file"},
+    }
+)
+
 struct Cmd {
   std::string name;
   std::string description;
-  std::optional<std::string> event;
+  std::optional<Events::Cmd> event;
   std::vector<size_t> children;
   CmdCmpType cmp_type = CmdCmpType::Subcommand;
   std::optional<int> args;
@@ -50,6 +80,7 @@ public:
 
 private:
   std::size_t parseCmd(const json &obj, const std::vector<std::string> &parent_keys, int depth);
+  Events::Cmd parseEvent(const std::string &name) const;
   [[noreturn]] void throwJsonReadError(const std::string_view error) const;
 
   template <typename T> T requireField(const json &obj, const char *key) {

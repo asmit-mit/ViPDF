@@ -22,7 +22,7 @@ void CmdProcessor::runCommand(const std::string &cmd) {
     return;
 
   if (utils::isNumber(argv[0])) {
-    event_bus_.emit("cmd.switch_page", std::stoi(argv[0]));
+    event_bus_.emit(core::Events::Cmd::SwitchPage, std::stoi(argv[0]));
     return;
   }
 
@@ -48,7 +48,7 @@ void CmdProcessor::runCommand(const std::string &cmd) {
 void CmdProcessor::emitCommand(
     const Cmd &cmd, const std::vector<std::string> &argv, std::size_t consumed
 ) {
-  const std::string &event = cmd.event.value();
+  const auto &event = cmd.event.value();
 
   if (argv.size() < (size_t)*cmd.args) {
     if (cmd.default_arg) {
