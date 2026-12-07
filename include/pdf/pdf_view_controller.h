@@ -7,9 +7,9 @@
 
 namespace pdf {
 
-class PDFViewController {
+class PdfViewController {
 public:
-  PDFViewController(core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages);
+  PdfViewController(core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages);
 
   void setZoom(float zoom, bool wait = true);
   void setRotate(int rotate, bool wait = true);

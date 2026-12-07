@@ -22,7 +22,7 @@ namespace ui {
 class DocumentView : public Widget {
 public:
   explicit DocumentView(
-      pdf::PDFDocument &document,
+      pdf::PdfDocument &document,
       core::HistoryManager &file_history,
       core::BookmarkManager &bookmark_manager,
       core::GlobalMarks &global_marks,
@@ -40,7 +40,7 @@ public:
   void onOpenDocument(const std::string &filepath);
 
 private:
-  enum class DocumentAction {
+  enum class Action {
     PanLeft,
     PanRight,
     PanUp,
@@ -91,7 +91,7 @@ private:
 
   struct DrawState {
     std::size_t anchor{}, front{}, back{};
-    pdf::PDFLayoutManager::Mode mode{pdf::PDFLayoutManager::Mode::Scrolling};
+    pdf::PdfLayoutManager::Mode mode{pdf::PdfLayoutManager::Mode::Scrolling};
     bool need_initial_pos{false}, layout_pending{false};
     bool operator==(const DrawState &) const = default;
   };
@@ -116,14 +116,14 @@ private:
   PageRange computeVisibleRange(std::size_t anchor, float zoom, int rotate) const;
   PageRange computeRetainedRange(PageRange visible) const;
   void
-  releaseOutOfWindowPages(PageRange visible, PageRange retained, const pdf::PDFRenderKey &target);
+  releaseOutOfWindowPages(PageRange visible, PageRange retained, const pdf::PdfRenderKey &target);
 
   void addScrollImpulse(sf::Vector2f impulse);
   void applyScrollMomentum();
 
   void resetView();
 
-  void execute(const core::InputCmd<DocumentAction> &cmd);
+  void execute(const core::InputCmd<Action> &cmd);
   void handleScroll(const sf::Event::MouseWheelScrolled &scroll);
   void panBy(sf::Vector2f delta);
   void zoomBy(float delta);
@@ -136,15 +136,15 @@ private:
   void removeAnnotation();
   void emitSearchState(bool show);
 
-  bool isPageSwitchAction(DocumentAction action);
+  bool isPageSwitchAction(Action action);
 
 private:
   std::vector<PageView> pages_;
-  pdf::PDFDocument &document_;
-  pdf::PDFLayoutManager layout_manager_;
-  pdf::PDFViewController view_controller_;
-  pdf::PDFSearchController search_controller_;
-  pdf::PDFSelectionController selection_controller_;
+  pdf::PdfDocument &document_;
+  pdf::PdfLayoutManager layout_manager_;
+  pdf::PdfViewController view_controller_;
+  pdf::PdfSearchController search_controller_;
+  pdf::PdfSelectionController selection_controller_;
 
   const core::Config &config_;
   core::EventBus &event_bus_;
@@ -152,7 +152,7 @@ private:
   core::BookmarkManager &bookmark_manager_;
   core::GlobalMarks &global_marks_;
   core::RenderScheduler &scheduler_;
-  core::InputHandler<DocumentAction> input_handler_;
+  core::InputHandler<Action> input_handler_;
 
   sf::Texture dummy_;
 
@@ -173,11 +173,16 @@ private:
   const sf::Color search_box_color_;
   const sf::Color selected_search_box_color_;
 
+  const std::array<sf::Color, 5> annot_colors_;
+
   std::optional<int> pending_page_swtich_;
   std::optional<sf::Vector2f> pending_page_scroll_;
   std::optional<float> pending_zoom_update_;
   std::optional<int> pending_rotate_update_;
   std::optional<PageRange> kept_range_;
+
+  sf::Vector2i last_right_click_pos_{};
+  std::size_t last_right_click_page_{};
 
   ScrollTo scroll_to_;
   sf::Vector2f scroll_velocity_{0.f, 0.f};

@@ -11,20 +11,20 @@
 
 namespace pdf {
 
-enum class PDFSelectionDirection {
+enum class PdfSelectionDirection {
   UP,
   DOWN,
   ALL,
   INSIDE,
 };
 
-enum class PDFLinkType {
+enum class PdfLinkType {
   INTERNAL,
   EXTERNAL,
 };
 
-struct PDFLinkInfo {
-  PDFLinkType type;
+struct PdfLinkInfo {
+  PdfLinkType type;
   int target_page{-1};
   float x, y;
   std::string url;
@@ -40,15 +40,15 @@ struct FzStextDeleter {
 
 using FzStextPagePtr = std::unique_ptr<fz_stext_page, FzStextDeleter>;
 
-class PDFPage {
+class PdfPage {
 public:
-  PDFPage() = default;
-  PDFPage(std::size_t idx, fz_rect bounds);
+  PdfPage() = default;
+  PdfPage(std::size_t idx, fz_rect bounds);
 
-  PDFPage(const PDFPage &) = delete;
-  PDFPage &operator=(const PDFPage &) = delete;
-  PDFPage(PDFPage &&) noexcept;
-  PDFPage &operator=(PDFPage &&) noexcept;
+  PdfPage(const PdfPage &) = delete;
+  PdfPage &operator=(const PdfPage &) = delete;
+  PdfPage(PdfPage &&) noexcept;
+  PdfPage &operator=(PdfPage &&) noexcept;
 
   fz_rect getPageBounds() const;
 
@@ -59,15 +59,16 @@ public:
   void resetStext();
 
   std::vector<fz_quad> searchText(fz_context *ctx, const std::string &needle) const;
-  const std::vector<fz_quad> &selectPage(fz_context *ctx, fz_point a, fz_point b) const;
+  const std::vector<fz_quad> &selectPage(fz_context *ctx, fz_point a, fz_point b);
   std::string copySelection(fz_context *ctx, fz_point a, fz_point b) const;
 
   bool hasSelections() const;
   void clearSelections();
   const std::vector<fz_quad> &getSelectionFzQuads() const;
   bool mouseInText(sf::Vector2f pos) const;
-  std::optional<PDFLinkInfo> mouseInLink(sf::Vector2f pos) const;
+  std::optional<PdfLinkInfo> mouseInLink(sf::Vector2f pos) const;
   fz_image *mouseInImage(sf::Vector2f pos) const;
+  bool mouseInSelection(sf::Vector2f pos) const;
 
 private:
   struct TextRect {
@@ -82,11 +83,11 @@ private:
 
   struct LinkRect {
     fz_rect rect;
-    PDFLinkInfo info;
+    PdfLinkInfo info;
   };
 
 private:
-  void resolveLinkPage(fz_context *ctx, fz_document *doc, const char *uri, PDFLinkInfo &info);
+  void resolveLinkPage(fz_context *ctx, fz_document *doc, const char *uri, PdfLinkInfo &info);
 
 private:
   mutable std::mutex mutex_;
@@ -98,9 +99,9 @@ private:
   std::vector<TextRect> text_rects_{};
   std::vector<LinkRect> link_rects_{};
   std::vector<ImageRect> img_rects_{};
-  float max_reach_{0.f};
+  std::vector<fz_quad> selection_quads_{};
 
-  mutable std::vector<fz_quad> selection_quads_{};
+  float max_reach_{0.f};
 
   bool text_content_loaded_{false};
 };

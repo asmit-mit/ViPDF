@@ -17,12 +17,15 @@ InputDialog::InputDialog(
     Spec spec
 )
     : event_bus_(event_bus), spec_(std::move(spec)),
-      title_text_(font_lib.getSfFont(graphics::FontType::Regular), spec_.title, utils::TEXT_SIZE),
+      title_text_(
+          spec_.title_bold ? font_lib.getSfFont(graphics::FontType::Bold)
+                           : font_lib.getSfFont(graphics::FontType::Regular),
+          spec_.title,
+          utils::TEXT_SIZE
+      ),
       message_text_(font_lib.getSfFont(graphics::FontType::Regular), "", utils::TEXT_SIZE - 2),
       textbox_(textbox) {
   title_text_.setFillColor(utils::hexToRGB(config.dialog_heading_text_color));
-  if (spec_.title_bold)
-    title_text_.setStyle(sf::Text::Bold);
   message_text_.setFillColor(utils::hexToRGB(config.dialog_heading_text_color));
 
   computeLayout();

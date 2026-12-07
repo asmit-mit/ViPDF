@@ -44,8 +44,8 @@ public:
   void setScale(const sf::Vector2f &size);
   sf::Vector2u getTextureSize() const;
 
-  void setKey(const pdf::PDFRenderKey &key);
-  pdf::PDFRenderKey getKey() const;
+  void setKey(const pdf::PdfRenderKey &key);
+  pdf::PdfRenderKey getKey() const;
 
   void setTexture(std::shared_ptr<sf::Texture> texture);
   void reset(bool deep_reset = true);
@@ -78,7 +78,7 @@ private:
   std::shared_ptr<sf::Texture> texture_;
   sf::RectangleShape original_shape_;
   sf::Sprite sprite_;
-  pdf::PDFRenderKey key_;
+  pdf::PdfRenderKey key_;
 
   std::size_t selected_search_result_;
 

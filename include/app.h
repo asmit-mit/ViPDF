@@ -20,6 +20,7 @@
 #include "graphics/font_library.h"
 #include "graphics/glyph_atlas.h"
 #include "ui/cmdline.h"
+#include "ui/context_menu.h"
 #include "ui/document_view.h"
 #include "ui/input_dialog.h"
 #include "ui/notifications.h"
@@ -72,8 +73,8 @@ private:
   core::CmdProcessor cmd_processor_;
   core::CmdAutocomplete cmd_autocomplete_;
 
-  pdf::PDFDocument document_;
-  pdf::PDFRenderer renderer_;
+  pdf::PdfDocument document_;
+  pdf::PdfRenderer renderer_;
   core::RenderScheduler render_scheduler_;
 
   dbus::Portal portal_;
@@ -85,6 +86,7 @@ private:
   ui::Textbox cmdline_textbox_;
   ui::Completions cmdline_completions_;
 
+  ui::ContextMenu context_menu_;
   ui::InputDialog external_link_dialog_;
   ui::InputDialog password_dialog_;
   ui::Cmdline cmdline_;

@@ -165,7 +165,7 @@ bool Cmdline::executeCmd(Action action) {
       textbox_.setText(original_string_);
       return true;
     }
-    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
     cmd_history_.reset();
     return false;
 
@@ -183,7 +183,7 @@ bool Cmdline::executeCmd(Action action) {
     } catch (const std::runtime_error &e) {
       event_bus_.emit(core::Events::UI::SetNotifMsg, std::string(e.what()));
     }
-    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
     reset();
     return false;
 
@@ -216,12 +216,12 @@ bool Cmdline::executeCmd(Action action) {
 bool Cmdline::executeSearch(Action action) {
   switch (action) {
   case Action::Cancel:
-    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
     break;
   case Action::Submit:
     search_history_.add(textbox_.getText());
     event_bus_.emit(core::Events::Cmd::Search, textbox_.getTextU32());
-    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
+    event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
     break;
   case Action::HistoryPrev:
     textbox_.setText(search_history_.getPrevious());

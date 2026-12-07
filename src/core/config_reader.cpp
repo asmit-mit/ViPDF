@@ -98,6 +98,15 @@ void ConfigReader::loadConfig() {
   config_.dialog_highlight_text_color =
       get_color("dialog", "highlight_text", config_.dialog_highlight_text_color);
 
+  config_.context_menu_background_color =
+      get_color("context_menu", "background", config_.context_menu_background_color);
+  config_.context_menu_background_hover_color =
+      get_color("context_menu", "background_hover", config_.context_menu_background_hover_color);
+  config_.context_menu_outline_color =
+      get_color("context_menu", "outline", config_.context_menu_outline_color);
+  config_.context_menu_msg_text_color =
+      get_color("context_menu", "msg_text", config_.context_menu_msg_text_color);
+
   config_.statusbar_background_colo =
       get_color("statusbar", "background", config_.statusbar_background_colo);
   config_.statusbar_text_color = get_color("statusbar", "text", config_.statusbar_text_color);

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <clip.h>
 #include <cmath>
+#include <mupdf/pdf/annot.h>
 #include <stdexcept>
 #include <utf8.h>
 
@@ -21,7 +22,7 @@
 namespace ui {
 
 DocumentView::DocumentView(
-    pdf::PDFDocument &document,
+    pdf::PdfDocument &document,
     core::HistoryManager &file_history,
     core::BookmarkManager &bookmark_manager,
     core::GlobalMarks &global_marks,
@@ -35,7 +36,14 @@ DocumentView::DocumentView(
       global_marks_(global_marks), scheduler_(scheduler),
       selection_box_color_(utils::hexToRGBA(config.selection_highlight_color)),
       search_box_color_(utils::hexToRGBA(config.search_box_color)),
-      selected_search_box_color_(utils::hexToRGBA(config.search_highlight_color)) {
+      selected_search_box_color_(utils::hexToRGBA(config.search_highlight_color)),
+      annot_colors_({
+          utils::hexToRGB(config_.highlight_color_1),
+          utils::hexToRGB(config_.highlight_color_2),
+          utils::hexToRGB(config_.highlight_color_3),
+          utils::hexToRGB(config_.highlight_color_4),
+          utils::hexToRGB(config_.highlight_color_5),
+      }) {
   recolor_ = config_.default_recolor;
   registerKeybindings();
   registerEvents();
@@ -47,7 +55,7 @@ void DocumentView::draw(sf::RenderTarget &window) const {
 
   pages_[layout_manager_.getAnchorPage()].draw(window);
 
-  if (layout_manager_.getLayoutMode() == pdf::PDFLayoutManager::Mode::SinglePage)
+  if (layout_manager_.getLayoutMode() == pdf::PdfLayoutManager::Mode::SinglePage)
     return;
 
   for (std::size_t i = layout_manager_.getFrontPage(); i <= layout_manager_.getBackPage(); i++) {
@@ -202,7 +210,7 @@ void DocumentView::update() {
 }
 
 void DocumentView::handleEvent(const sf::Event &event) {
-  if (!canWorkWithDocument())
+  if (!canWorkWithDocument() || !should_take_input_)
     return;
 
   const std::size_t front_page = layout_manager_.getFrontPage();
@@ -226,27 +234,46 @@ void DocumentView::handleEvent(const sf::Event &event) {
   }
 
   if (const auto *mouse = event.getIf<sf::Event::MouseButtonPressed>()) {
-    // if (mouse->button == sf::Mouse::Button::Right) {
-    //   event_bus_
-    //       .emit("ui.context_menu", std::make_pair(mouse->position,
-    //       ContextMenu::Context::Selection));
-    //   return;
-    // }
-
-    if (mouse->button == sf::Mouse::Button::Left) {
-      if (selection_controller_.isShowingSelection())
-        selection_controller_.reset();
-      selecting_ = true;
-
+    if (mouse->button == sf::Mouse::Button::Right) {
       for (std::size_t i = front_page; i <= back_page; i++) {
-        if (pages_[i].containsMouse(mouse->position)) {
-          selection_controller_.setSelectionStart(i, mouse->position);
-          break;
-        }
+        document_.loadPageContent(i);
+        if (!pages_[i].containsMouse(mouse->position))
+          continue;
+
+        const auto point = pages_[i].inverseTransformPos(sf::Vector2f(mouse->position));
+        const auto img = document_.getPage(i).mouseInImage(point);
+
+        if (img) {
+          event_bus_
+              .emit(core::Events::UI::OpenContextMenu, std::make_pair(mouse->position, ContextMenu::Context::Image));
+          selection_controller_.setSelectedImage(img);
+        } else if (document_.getPage(i).mouseInSelection(point))
+          event_bus_
+              .emit(core::Events::UI::OpenContextMenu, std::make_pair(mouse->position, ContextMenu::Context::Selection));
+        else if (document_.mouseInAnnotation(i, point))
+          event_bus_
+              .emit(core::Events::UI::OpenContextMenu, std::make_pair(mouse->position, ContextMenu::Context::Annotation));
+
+        last_right_click_pos_ = mouse->position;
+        last_right_click_page_ = i;
+        break;
       }
 
-      selection_controller_.showSelection();
+      return;
     }
+
+    if (selection_controller_.isShowingSelection())
+      selection_controller_.reset();
+    selecting_ = true;
+
+    for (std::size_t i = front_page; i <= back_page; i++) {
+      if (pages_[i].containsMouse(mouse->position)) {
+        selection_controller_.setSelectionStart(i, mouse->position);
+        break;
+      }
+    }
+
+    selection_controller_.showSelection();
   }
 
   if (const auto *move = event.getIf<sf::Event::MouseMoved>()) {
@@ -270,18 +297,19 @@ void DocumentView::handleEvent(const sf::Event &event) {
       break;
     }
 
-    event_bus_.emit(core::Events::UI::SetCurosrType, cursor);
+    if (should_take_input_)
+      event_bus_.emit(core::Events::UI::SetCurosrType, cursor);
   }
 
-  if (const auto *mouse = event.getIf<sf::Event::MouseButtonReleased>()) {
+  if (const auto *_ = event.getIf<sf::Event::MouseButtonReleased>()) {
     const auto location = selection_controller_.getSelectionStart();
 
-    if (selection_controller_.isSelectionEmpty()) {
+    if (selection_controller_.singlePointClick()) {
       const auto link = document_.getPage(location.first).mouseInLink(location.second);
       const auto img = document_.getPage(location.first).mouseInImage(location.second);
 
       if (link) {
-        if (link->type == pdf::PDFLinkType::INTERNAL) {
+        if (link->type == pdf::PdfLinkType::INTERNAL) {
           pending_page_swtich_ = link->target_page;
           if (!std::isnan(link->x) && !std::isnan(link->y)) {
             pending_page_scroll_ = {link->x, link->y};
@@ -289,6 +317,7 @@ void DocumentView::handleEvent(const sf::Event &event) {
           }
         } else {
           event_bus_.emit(core::Events::Dialog::OpenExternalLink, link->url);
+          event_bus_.emit(core::Events::UI::SetCurosrType, CursorType::Arrow);
           event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::ExternalLinkDialog);
         }
       }
@@ -299,8 +328,7 @@ void DocumentView::handleEvent(const sf::Event &event) {
       }
     }
 
-    if (mouse->button == sf::Mouse::Button::Left)
-      selecting_ = false;
+    selecting_ = false;
   }
 }
 
@@ -334,7 +362,7 @@ void DocumentView::handleScroll(const sf::Event::MouseWheelScrolled &scroll) {
   }
 }
 
-void DocumentView::execute(const core::InputCmd<DocumentAction> &cmd) {
+void DocumentView::execute(const core::InputCmd<Action> &cmd) {
   const std::size_t times = cmd.countOr(1);
   const float n = static_cast<float>(times);
   const std::size_t anchor_page = layout_manager_.getAnchorPage();
@@ -343,89 +371,89 @@ void DocumentView::execute(const core::InputCmd<DocumentAction> &cmd) {
   const float scroll_dist = config_.delta_scroll * window_size_.y;
 
   switch (cmd.action) {
-  case DocumentAction::PanLeft:
+  case Action::PanLeft:
     panBy({scroll_dist * n, 0.f});
     break;
-  case DocumentAction::PanRight:
+  case Action::PanRight:
     panBy({-scroll_dist * n, 0.f});
     break;
-  case DocumentAction::PanUp:
+  case Action::PanUp:
     panBy({0.f, scroll_dist * n});
     break;
-  case DocumentAction::PanDown:
+  case Action::PanDown:
     panBy({0.f, -scroll_dist * n});
     break;
-  case DocumentAction::HalfPageUp:
+  case Action::HalfPageUp:
     panBy({0.f, getAnchorPageHeight() * 0.5f * n});
     break;
-  case DocumentAction::HalfPageDown:
+  case Action::HalfPageDown:
     panBy({0.f, -getAnchorPageHeight() * 0.5f * n});
     break;
 
-  case DocumentAction::PrevPage:
+  case Action::PrevPage:
     pending_page_swtich_ = anchor_page > times ? anchor_page - times : 0;
     break;
-  case DocumentAction::NextPage:
+  case Action::NextPage:
     pending_page_swtich_ = std::min(last_page, anchor_page + times);
     break;
-  case DocumentAction::FirstPage:
+  case Action::FirstPage:
     gotoPage(cmd.count, 0);
     break;
-  case DocumentAction::LastPage:
+  case Action::LastPage:
     gotoPage(cmd.count, last_page);
     break;
 
-  case DocumentAction::ZoomIn:
+  case Action::ZoomIn:
     zoomBy(config_.delta_zoom);
     break;
-  case DocumentAction::ZoomOut:
+  case Action::ZoomOut:
     zoomBy(-config_.delta_zoom);
     break;
-  case DocumentAction::FitPage:
+  case Action::FitPage:
     fitPage();
     break;
-  case DocumentAction::FitWidth:
+  case Action::FitWidth:
     fitWidth();
     break;
 
-  case DocumentAction::RotateCW:
+  case Action::RotateCW:
     view_controller_.setRotate((rotate + 1) % 4);
     break;
-  case DocumentAction::RotateCCW:
+  case Action::RotateCCW:
     view_controller_.setRotate((rotate + 3) % 4);
     break;
-  case DocumentAction::Recolor:
+  case Action::Recolor:
     update_recolor_ = true;
     break;
 
-  case DocumentAction::SearchNext:
+  case Action::SearchNext:
     stepSearch(true);
     break;
-  case DocumentAction::SearchPrev:
+  case Action::SearchPrev:
     stepSearch(false);
     break;
 
-  case DocumentAction::CopySelection:
+  case Action::CopySelection:
     copySelection();
     break;
 
-  case DocumentAction::AnnotateHighlight:
+  case Action::AnnotateHighlight:
     if (cmd.arg)
       addAnnotation(PDF_ANNOT_HIGHLIGHT, *cmd.arg);
     break;
-  case DocumentAction::AnnotateStrikethrough:
+  case Action::AnnotateStrikethrough:
     if (cmd.arg)
       addAnnotation(PDF_ANNOT_STRIKE_OUT, *cmd.arg);
     break;
-  case DocumentAction::AnnotateUnderline:
+  case Action::AnnotateUnderline:
     if (cmd.arg)
       addAnnotation(PDF_ANNOT_UNDERLINE, *cmd.arg);
     break;
-  case DocumentAction::AnnotateRemove:
+  case Action::AnnotateRemove:
     removeAnnotation();
     break;
 
-  case DocumentAction::Cancel:
+  case Action::Cancel:
     selection_controller_.reset();
     search_controller_.hideSearchResults();
     emitSearchState(false);
@@ -445,7 +473,7 @@ void DocumentView::zoomBy(float delta) {
 }
 
 void DocumentView::fitPage() {
-  const pdf::PDFRenderKey
+  const pdf::PdfRenderKey
       base_key{layout_manager_.getAnchorPage(), 1.f, view_controller_.getState().rotate, recolor_};
   const auto page_dims = scheduler_.getPageSize(base_key);
   if (page_dims.x <= 0 || page_dims.y <= 0)
@@ -460,7 +488,7 @@ void DocumentView::fitPage() {
 }
 
 void DocumentView::fitWidth() {
-  const pdf::PDFRenderKey
+  const pdf::PdfRenderKey
       base_key{layout_manager_.getAnchorPage(), 1.f, view_controller_.getState().rotate, recolor_};
   const auto page_dims = scheduler_.getPageSize(base_key);
   if (page_dims.x <= 0)
@@ -489,23 +517,24 @@ void DocumentView::stepSearch(bool forward) {
 }
 
 void DocumentView::copySelection() {
-  if (!selection_controller_.isShowingSelection())
-    return;
-
-  if (selection_controller_.isSelectionEmpty()) {
+  if (selection_controller_.singlePointClick()) {
     fz_image *img = selection_controller_.getSelectedImage();
     if (img) {
       const bool ok = utils::copyImageToClipboard(document_.cloneContext().get(), img);
       event_bus_
           .emit(core::Events::UI::SetNotifMsg, std::string(ok ? "Copied image to clipboard" : "Failed to copy image"));
     }
-  } else {
-    const std::string text = selection_controller_.copySelection();
-    if (!text.empty()) {
-      clip::set_text(text);
-      event_bus_
-          .emit(core::Events::UI::SetNotifMsg, std::string("Copied selected text to clipboard"));
-    }
+
+    return;
+  }
+
+  if (!selection_controller_.isShowingSelection())
+    return;
+
+  const std::string text = selection_controller_.copySelection();
+  if (!text.empty()) {
+    clip::set_text(text);
+    event_bus_.emit(core::Events::UI::SetNotifMsg, std::string("Copied selected text to clipboard"));
   }
 
   selection_controller_.reset();
@@ -518,28 +547,22 @@ void DocumentView::emitSearchState(bool show) {
 }
 
 void DocumentView::addAnnotation(enum pdf_annot_type type, int color_index) {
-  const std::array colors = {
-      utils::hexToRGB(config_.highlight_color_1),
-      utils::hexToRGB(config_.highlight_color_2),
-      utils::hexToRGB(config_.highlight_color_3),
-      utils::hexToRGB(config_.highlight_color_4),
-      utils::hexToRGB(config_.highlight_color_5),
-  };
-
-  if (color_index < 0 || color_index >= static_cast<int>(colors.size()))
+  if (color_index < 0 || color_index >= static_cast<int>(annot_colors_.size()))
     return;
 
-  if (selection_controller_.isSelectionEmpty()) {
+  if (selection_controller_.singlePointClick()) {
     const auto location = selection_controller_.getSelectionStart();
-    if (document_.replaceAnnotations(location.first, location.second, type, colors[color_index]))
+    if (document_
+            .replaceAnnotations(location.first, location.second, type, annot_colors_[color_index]))
       onAnnotate({location.first});
-  } else {
-    onAnnotate(document_.createAnnotations(type, colors[color_index]));
+    return;
   }
+
+  onAnnotate(document_.createAnnotations(type, annot_colors_[color_index]));
 }
 
 void DocumentView::removeAnnotation() {
-  if (!selection_controller_.isSelectionEmpty())
+  if (!selection_controller_.singlePointClick())
     return;
 
   const auto location = selection_controller_.getSelectionStart();
@@ -567,7 +590,8 @@ void DocumentView::onOpenDocument(const std::string &filepath) {
     pending_page_swtich_ = 0;
 
     event_bus_.emit(core::Events::UI::SetPdfPath, absolute_path);
-    event_bus_.emit(core::Events::UI::SetPdfPageNumber, std::make_pair(0, document_.pageCount()));
+    event_bus_
+        .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(static_cast<size_t>(0), document_.pageCount()));
     event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 
     file_history_.add(absolute_path);
@@ -656,8 +680,9 @@ void DocumentView::onAnnotate(std::vector<std::size_t> pages) {
 void DocumentView::onAuthenticate() {
   resetView();
 
-  event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PDFView);
-  event_bus_.emit(core::Events::UI::SetPdfPageNumber, std::make_pair(0, document_.pageCount()));
+  event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
+  event_bus_
+      .emit(core::Events::UI::SetPdfPageNumber, std::make_pair(static_cast<size_t>(0), document_.pageCount()));
   event_bus_.emit(core::Events::UI::SetPdfPageZoom, view_controller_.getState().zoom);
 }
 
@@ -699,10 +724,10 @@ void DocumentView::registerEvents() {
   });
 
   event_bus_.subscribe<bool>(core::Events::Cmd::LayoutSinglePage, [this](bool) {
-    layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::SinglePage);
+    layout_manager_.setLayoutMode(pdf::PdfLayoutManager::Mode::SinglePage);
   });
   event_bus_.subscribe<bool>(core::Events::Cmd::LayoutScroll, [this](bool) {
-    layout_manager_.setLayoutMode(pdf::PDFLayoutManager::Mode::Scrolling);
+    layout_manager_.setLayoutMode(pdf::PdfLayoutManager::Mode::Scrolling);
   });
 
   event_bus_
@@ -849,59 +874,106 @@ void DocumentView::registerEvents() {
 
   event_bus_.subscribe<ui::UIElements>(core::Events::UI::SetFocus, [this](ui::UIElements focus) {
     bool prev = should_take_input_;
-    should_take_input_ = focus == ui::UIElements::PDFView;
+    should_take_input_ = focus == ui::UIElements::PdfView;
     focus_update_ = prev != should_take_input_;
+  });
+
+  event_bus_.subscribe<
+      ui::ContextMenu::
+          Action>(core::Events::UI::ContextMenuAction, [this](ui::ContextMenu::Action action) {
+    switch (action) {
+    case ui::ContextMenu::Action::CopyImage:
+      selection_controller_.setSelectionStart(last_right_click_page_, last_right_click_pos_);
+      selection_controller_.setSelectionEnd(last_right_click_page_, last_right_click_pos_);
+      copySelection();
+      break;
+    case ui::ContextMenu::Action::CopySelection:
+      copySelection();
+      break;
+    case ui::ContextMenu::Action::RemoveAnnotation:
+      selection_controller_.setSelectionStart(last_right_click_page_, last_right_click_pos_);
+      selection_controller_.setSelectionEnd(last_right_click_page_, last_right_click_pos_);
+      removeAnnotation();
+      break;
+    default:
+      break;
+    }
+  });
+
+  event_bus_.subscribe<
+      ui::ContextMenu::
+          AnnotatePayload>(core::Events::UI::ContextMenuAction, [this](ui::ContextMenu::AnnotatePayload annot) {
+    int color_idx = static_cast<int>(std::get<2>(annot)) -
+                    static_cast<int>(ui::ContextMenu::Action::Color1);
+    if (std::get<0>(annot) == ui::ContextMenu::Context::Annotation) {
+      selection_controller_.setSelectionStart(last_right_click_page_, last_right_click_pos_);
+      selection_controller_.setSelectionEnd(last_right_click_page_, last_right_click_pos_);
+    }
+
+    switch (std::get<1>(annot)) {
+    case ui::ContextMenu::Action::Highlight:
+      addAnnotation(PDF_ANNOT_HIGHLIGHT, color_idx);
+      break;
+    case ui::ContextMenu::Action::Strikethrough:
+      addAnnotation(PDF_ANNOT_STRIKE_OUT, color_idx);
+      break;
+    case ui::ContextMenu::Action::Underline:
+      addAnnotation(PDF_ANNOT_UNDERLINE, color_idx);
+      break;
+    default:
+      break;
+    }
   });
 }
 
 void DocumentView::registerKeybindings() {
   using Key = sf::Keyboard::Key;
 
-  input_handler_.bind({{Key::H}}, DocumentAction::PanLeft);
-  input_handler_.bind({{Key::L}}, DocumentAction::PanRight);
-  input_handler_.bind({{Key::K}}, DocumentAction::PanUp);
-  input_handler_.bind({{Key::J}}, DocumentAction::PanDown);
+  input_handler_.bind({{Key::H}}, Action::PanLeft);
+  input_handler_.bind({{Key::L}}, Action::PanRight);
+  input_handler_.bind({{Key::K}}, Action::PanUp);
+  input_handler_.bind({{Key::J}}, Action::PanDown);
 
-  input_handler_.bind({{Key::Left}}, DocumentAction::PanLeft);
-  input_handler_.bind({{Key::Right}}, DocumentAction::PanRight);
-  input_handler_.bind({{Key::Up}}, DocumentAction::PanUp);
-  input_handler_.bind({{Key::Down}}, DocumentAction::PanDown);
+  input_handler_.bind({{Key::Left}}, Action::PanLeft);
+  input_handler_.bind({{Key::Right}}, Action::PanRight);
+  input_handler_.bind({{Key::Up}}, Action::PanUp);
+  input_handler_.bind({{Key::Down}}, Action::PanDown);
 
-  input_handler_.bind({{Key::U}}, DocumentAction::PrevPage);
-  input_handler_.bind({{Key::D}}, DocumentAction::NextPage);
+  input_handler_.bind({{Key::U}}, Action::PrevPage);
+  input_handler_.bind({{Key::D}}, Action::NextPage);
 
-  input_handler_.bind({{Key::PageUp}}, DocumentAction::PrevPage);
-  input_handler_.bind({{Key::PageDown}}, DocumentAction::NextPage);
+  input_handler_.bind({{Key::PageUp}}, Action::PrevPage);
+  input_handler_.bind({{Key::PageDown}}, Action::NextPage);
 
-  input_handler_.bind({{Key::U, true}}, DocumentAction::HalfPageUp);
-  input_handler_.bind({{Key::D, true}}, DocumentAction::HalfPageDown);
-  input_handler_.bind({{Key::G}, {Key::G}}, DocumentAction::FirstPage);
-  input_handler_.bind({{Key::G, false, true}}, DocumentAction::LastPage);
+  input_handler_.bind({{Key::U, true}}, Action::HalfPageUp);
+  input_handler_.bind({{Key::D, true}}, Action::HalfPageDown);
+  input_handler_.bind({{Key::G}, {Key::G}}, Action::FirstPage);
+  input_handler_.bind({{Key::G, false, true}}, Action::LastPage);
 
-  input_handler_.bind({{Key::Equal, true}}, DocumentAction::ZoomIn);
-  input_handler_.bind({{Key::Hyphen, true}}, DocumentAction::ZoomOut);
-  input_handler_.bind({{Key::F}}, DocumentAction::FitPage);
-  input_handler_.bind({{Key::W}}, DocumentAction::FitWidth);
+  input_handler_.bind({{Key::Equal, true}}, Action::ZoomIn);
+  input_handler_.bind({{Key::Hyphen, true}}, Action::ZoomOut);
+  input_handler_.bind({{Key::F}}, Action::FitPage);
+  input_handler_.bind({{Key::W}}, Action::FitWidth);
 
-  input_handler_.bind({{Key::R}}, DocumentAction::RotateCW);
-  input_handler_.bind({{Key::R, false, true}}, DocumentAction::RotateCCW);
-  input_handler_.bind({{Key::I}}, DocumentAction::Recolor);
+  input_handler_.bind({{Key::R}}, Action::RotateCW);
+  input_handler_.bind({{Key::R, false, true}}, Action::RotateCCW);
+  input_handler_.bind({{Key::I}}, Action::Recolor);
 
-  input_handler_.bind({{Key::N}}, DocumentAction::SearchNext);
-  input_handler_.bind({{Key::N, false, true}}, DocumentAction::SearchPrev);
+  input_handler_.bind({{Key::N}}, Action::SearchNext);
+  input_handler_.bind({{Key::N, false, true}}, Action::SearchPrev);
 
-  input_handler_.bind({{Key::Y}}, DocumentAction::CopySelection);
-  input_handler_.bind({{Key::C, true, false}}, DocumentAction::CopySelection);
+  input_handler_.bind({{Key::Y}}, Action::CopySelection);
+  input_handler_.bind({{Key::C, true, false}}, Action::CopySelection);
 
   for (int i = 0; i <= 4; ++i) {
     const auto digit = static_cast<Key>(static_cast<int>(Key::Num1) + i);
-    input_handler_.bind({{Key::A}, {Key::H}, {digit}}, DocumentAction::AnnotateHighlight, i);
-    input_handler_.bind({{Key::A}, {Key::S}, {digit}}, DocumentAction::AnnotateStrikethrough, i);
-    input_handler_.bind({{Key::A}, {Key::U}, {digit}}, DocumentAction::AnnotateUnderline, i);
+    input_handler_.bind({{Key::A}, {Key::H}, {digit}}, Action::AnnotateHighlight, i);
+    input_handler_.bind({{Key::A}, {Key::S}, {digit}}, Action::AnnotateStrikethrough, i);
+    input_handler_.bind({{Key::A}, {Key::U}, {digit}}, Action::AnnotateUnderline, i);
   }
-  input_handler_.bind({{Key::A}, {Key::D}}, DocumentAction::AnnotateRemove);
+  input_handler_.bind({{Key::A}, {Key::D}}, Action::AnnotateRemove);
 
-  input_handler_.bind({{Key::Escape}}, DocumentAction::Cancel);
+  input_handler_.bind({{Key::Escape}}, Action::Cancel);
 }
 
 bool DocumentView::canWorkWithDocument() const {
@@ -934,7 +1006,7 @@ sf::Vector2f DocumentView::getPageOffsetFromCenter(std::size_t page_idx) const {
 void DocumentView::renderRequestedPages() {
   const VisualInfo view_state = view_controller_.getState();
   for (std::size_t i = layout_manager_.getFrontPage(); i <= layout_manager_.getBackPage(); i++) {
-    pdf::PDFRenderKey target_key = {i, view_state.zoom, view_state.rotate, recolor_};
+    pdf::PdfRenderKey target_key = {i, view_state.zoom, view_state.rotate, recolor_};
     if (pages_[i].hasTexture() && pages_[i].getKey() == target_key) {
       pages_[i].setScale({1.f, 1.f});
       continue;
@@ -970,7 +1042,7 @@ void DocumentView::requestVisiblePages(std::size_t anchor, float zoom, int rotat
   kept_range_ = retained;
 
   auto requestIfStale = [&](int i) {
-    const pdf::PDFRenderKey key{static_cast<std::size_t>(i), zoom, rotate, recolor};
+    const pdf::PdfRenderKey key{static_cast<std::size_t>(i), zoom, rotate, recolor};
     if (pages_[i].hasTexture() && pages_[i].getKey() == key)
       return;
     scheduler_.request(key);
@@ -1044,7 +1116,7 @@ DocumentView::PageRange DocumentView::computeRetainedRange(PageRange visible) co
 }
 
 void DocumentView::releaseOutOfWindowPages(
-    PageRange visible, PageRange retained, const pdf::PDFRenderKey &target
+    PageRange visible, PageRange retained, const pdf::PdfRenderKey &target
 ) {
   if (!kept_range_)
     return;
@@ -1060,7 +1132,7 @@ void DocumentView::releaseOutOfWindowPages(
       continue;
     }
 
-    const pdf::PDFRenderKey
+    const pdf::PdfRenderKey
         key{static_cast<std::size_t>(i), target.zoom, target.rotate, target.recolor};
     if (!visible.contains(i) && page.hasTexture() && !(page.getKey() == key))
       page.reset();
@@ -1128,14 +1200,14 @@ void DocumentView::resetView() {
   event_bus_.emit(core::Events::UI::SetPendingKeys, std::string(""));
 }
 
-bool DocumentView::isPageSwitchAction(DocumentAction action) {
+bool DocumentView::isPageSwitchAction(Action action) {
   switch (action) {
-  case DocumentAction::NextPage:
-  case DocumentAction::PrevPage:
-  case DocumentAction::HalfPageUp:
-  case DocumentAction::HalfPageDown:
-  case DocumentAction::FirstPage:
-  case DocumentAction::LastPage:
+  case Action::NextPage:
+  case Action::PrevPage:
+  case Action::HalfPageUp:
+  case Action::HalfPageDown:
+  case Action::FirstPage:
+  case Action::LastPage:
     return true;
   default:
     return false;

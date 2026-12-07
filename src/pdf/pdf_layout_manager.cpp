@@ -5,64 +5,64 @@
 
 namespace pdf {
 
-PDFLayoutManager::PDFLayoutManager(
+PdfLayoutManager::PdfLayoutManager(
     core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages
 )
     : scheduler_(scheduler), pages_(pages) {
 }
 
-void PDFLayoutManager::setLayoutMode(Mode mode) {
+void PdfLayoutManager::setLayoutMode(Mode mode) {
   layout_mode_ = mode;
   page_positions_dirty_ = true;
 }
 
-void PDFLayoutManager::setAnchorPage(std::size_t idx) {
+void PdfLayoutManager::setAnchorPage(std::size_t idx) {
   anchor_page_ = idx;
   need_initial_pos_ = true;
   page_positions_dirty_ = true;
   scrolled_ = false;
 }
 
-void PDFLayoutManager::setFrontPage(std::size_t idx) {
+void PdfLayoutManager::setFrontPage(std::size_t idx) {
   front_page_ = idx;
 }
 
-void PDFLayoutManager::setBackPage(std::size_t idx) {
+void PdfLayoutManager::setBackPage(std::size_t idx) {
   back_page_ = idx;
 }
 
-PDFLayoutManager::Mode PDFLayoutManager::getLayoutMode() const {
+PdfLayoutManager::Mode PdfLayoutManager::getLayoutMode() const {
   return layout_mode_;
 }
 
-std::size_t PDFLayoutManager::getAnchorPage() const {
+std::size_t PdfLayoutManager::getAnchorPage() const {
   return anchor_page_;
 }
 
-std::size_t PDFLayoutManager::getFrontPage() const {
+std::size_t PdfLayoutManager::getFrontPage() const {
   return front_page_;
 }
 
-std::size_t PDFLayoutManager::getBackPage() const {
+std::size_t PdfLayoutManager::getBackPage() const {
   return back_page_;
 }
 
-void PDFLayoutManager::setPageWithMaxWidth(std::size_t idx) {
+void PdfLayoutManager::setPageWithMaxWidth(std::size_t idx) {
   page_with_max_width_ = idx;
 }
 
-void PDFLayoutManager::setWindowSize(sf::Vector2f window_size) {
+void PdfLayoutManager::setWindowSize(sf::Vector2f window_size) {
   old_window_size_ = window_size_;
   window_size_ = window_size;
   page_positions_dirty_ = true;
   window_size_changed_ = true;
 }
 
-void PDFLayoutManager::setPagePosDirty() {
+void PdfLayoutManager::setPagePosDirty() {
   page_positions_dirty_ = true;
 }
 
-void PDFLayoutManager::panCurrentPage(sf::Vector2f delta) {
+void PdfLayoutManager::panCurrentPage(sf::Vector2f delta) {
   if (std::abs(delta.y) >= EPS_) {
     anchor_page_pos_before_scroll_ = pages_[anchor_page_].getPosition();
     scrolled_ = true;
@@ -72,7 +72,7 @@ void PDFLayoutManager::panCurrentPage(sf::Vector2f delta) {
   page_positions_dirty_ = true;
 }
 
-void PDFLayoutManager::setInitialPagePos(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::setInitialPagePos(const ui::VisualInfo &visual_state) {
   if (pages_.empty())
     return;
 
@@ -108,7 +108,7 @@ void PDFLayoutManager::setInitialPagePos(const ui::VisualInfo &visual_state) {
   }
 }
 
-void PDFLayoutManager::updatePagePositions(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::updatePagePositions(const ui::VisualInfo &visual_state) {
   if (!page_positions_dirty_)
     return;
 
@@ -152,7 +152,7 @@ void PDFLayoutManager::updatePagePositions(const ui::VisualInfo &visual_state) {
   page_positions_dirty_ = false;
 }
 
-void PDFLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
   anchor_page_changed_ = false;
 
   if (need_initial_pos_ || layout_mode_ == Mode::SinglePage || pages_.empty())
@@ -208,19 +208,19 @@ void PDFLayoutManager::updateAnchorPage(const ui::VisualInfo &visual_state) {
   page_positions_dirty_ = true;
 }
 
-bool PDFLayoutManager::needInitialPos() const {
+bool PdfLayoutManager::needInitialPos() const {
   return need_initial_pos_;
 }
 
-bool PDFLayoutManager::isLayoutPending() const {
+bool PdfLayoutManager::isLayoutPending() const {
   return need_initial_pos_ || page_positions_dirty_;
 }
 
-bool PDFLayoutManager::anchorPageChanged() const {
+bool PdfLayoutManager::anchorPageChanged() const {
   return anchor_page_changed_;
 }
 
-void PDFLayoutManager::clampPageVertically(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::clampPageVertically(const ui::VisualInfo &visual_state) {
   const bool single_page = layout_mode_ == Mode::SinglePage;
   const bool is_first = single_page || anchor_page_ == 0;
   const bool is_last = single_page || anchor_page_ + 1 >= pages_.size();
@@ -247,10 +247,10 @@ void PDFLayoutManager::clampPageVertically(const ui::VisualInfo &visual_state) {
     page.setPosition({page.getPosition().x, y + dy});
 }
 
-void PDFLayoutManager::clampPageHorizontally(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::clampPageHorizontally(const ui::VisualInfo &visual_state) {
   auto &page = pages_[anchor_page_];
   const auto key =
-      pdf::PDFRenderKey{page_with_max_width_, visual_state.zoom, visual_state.rotate, 0};
+      pdf::PdfRenderKey{page_with_max_width_, visual_state.zoom, visual_state.rotate, 0};
 
   const float window_w = window_size_.x;
   const float page_w = static_cast<float>(scheduler_.getPageSize(key).x);
@@ -269,7 +269,7 @@ void PDFLayoutManager::clampPageHorizontally(const ui::VisualInfo &visual_state)
   page.setPosition(pos);
 }
 
-void PDFLayoutManager::updateNeighbourPositions(const ui::VisualInfo &visual_state) {
+void PdfLayoutManager::updateNeighbourPositions(const ui::VisualInfo &visual_state) {
   if (anchor_page_ > front_page_) {
     sf::Vector2f below_size = pageSize(anchor_page_, visual_state);
     for (int i = static_cast<int>(anchor_page_) - 1; i >= static_cast<int>(front_page_); --i) {
@@ -297,7 +297,7 @@ void PDFLayoutManager::updateNeighbourPositions(const ui::VisualInfo &visual_sta
   }
 }
 
-void PDFLayoutManager::discretizePosition(ui::PageView &page) {
+void PdfLayoutManager::discretizePosition(ui::PageView &page) {
   const auto &loc = page.getPosition();
   page.setPosition({0.f, 0.f});
   const sf::Vector2f offset = page.getSprite().getTransform().transformPoint({0.f, 0.f});
@@ -307,13 +307,13 @@ void PDFLayoutManager::discretizePosition(ui::PageView &page) {
   page.setPosition({x, y});
 }
 
-sf::Vector2f PDFLayoutManager::pageSize(std::size_t page_idx, const ui::VisualInfo &vs) const {
-  const auto key = pdf::PDFRenderKey{page_idx, vs.zoom, vs.rotate, 0};
+sf::Vector2f PdfLayoutManager::pageSize(std::size_t page_idx, const ui::VisualInfo &vs) const {
+  const auto key = pdf::PdfRenderKey{page_idx, vs.zoom, vs.rotate, 0};
   const auto s = scheduler_.getPageSize(key);
   return {static_cast<float>(s.x), static_cast<float>(s.y)};
 }
 
-void PDFLayoutManager::reset() {
+void PdfLayoutManager::reset() {
   page_with_max_width_ = 0;
   front_page_ = 0;
   anchor_page_ = 0;

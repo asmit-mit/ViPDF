@@ -7,12 +7,12 @@
 
 namespace pdf {
 
-class PDFSelectionController {
+class PdfSelectionController {
 public:
-  PDFSelectionController(PDFDocument &document, std::vector<ui::PageView> &pages);
+  PdfSelectionController(PdfDocument &document, std::vector<ui::PageView> &pages);
 
   bool isSelectionDirty() const;
-  bool isSelectionEmpty() const;
+  bool singlePointClick() const;
 
   void setSelectedImage(fz_image *img);
   fz_image *getSelectedImage() const;
@@ -33,7 +33,7 @@ public:
 private:
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   std::vector<ui::PageView> &pages_;
-  PDFDocument &document_;
+  PdfDocument &document_;
 
   bool selection_visible_{false};
   bool selection_dirty_{false};

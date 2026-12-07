@@ -110,11 +110,11 @@ sf::Vector2u PageView::getTextureSize() const {
   return sprite_.getTexture().getSize();
 }
 
-void PageView::setKey(const pdf::PDFRenderKey &key) {
+void PageView::setKey(const pdf::PdfRenderKey &key) {
   key_ = key;
 }
 
-pdf::PDFRenderKey PageView::getKey() const {
+pdf::PdfRenderKey PageView::getKey() const {
   return key_;
 }
 

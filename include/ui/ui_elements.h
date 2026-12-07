@@ -4,7 +4,7 @@ namespace ui {
 
 enum class UIElements {
   Cmdline,
-  PDFView,
+  PdfView,
   PasswordDialog,
   ExternalLinkDialog,
   ContextMenu,

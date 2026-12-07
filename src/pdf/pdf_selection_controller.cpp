@@ -7,30 +7,30 @@
 
 namespace pdf {
 
-PDFSelectionController::PDFSelectionController(
-    PDFDocument &document_, std::vector<ui::PageView> &pages
+PdfSelectionController::PdfSelectionController(
+    PdfDocument &document_, std::vector<ui::PageView> &pages
 )
     : pages_(pages), document_(document_) {
   reset();
 }
 
-bool PDFSelectionController::isSelectionDirty() const {
+bool PdfSelectionController::isSelectionDirty() const {
   return selection_dirty_;
 }
 
-bool PDFSelectionController::isSelectionEmpty() const {
+bool PdfSelectionController::singlePointClick() const {
   return start_page_ != kNone && start_page_ == end_page_ && start_point_ == end_point_;
 }
 
-void PDFSelectionController::setSelectedImage(fz_image *img) {
+void PdfSelectionController::setSelectedImage(fz_image *img) {
   selected_image_ = img;
 }
 
-fz_image *PDFSelectionController::getSelectedImage() const {
+fz_image *PdfSelectionController::getSelectedImage() const {
   return selected_image_;
 }
 
-void PDFSelectionController::setSelectionStart(
+void PdfSelectionController::setSelectionStart(
     std::size_t page_idx, const sf::Vector2i &screen_pos
 ) {
   if (page_idx >= pages_.size())
@@ -48,7 +48,7 @@ void PDFSelectionController::setSelectionStart(
   end_point_ = point;
 }
 
-void PDFSelectionController::setSelectionEnd(std::size_t page_idx, const sf::Vector2i &screen_pos) {
+void PdfSelectionController::setSelectionEnd(std::size_t page_idx, const sf::Vector2i &screen_pos) {
   if (page_idx >= pages_.size())
     return;
   document_.loadPageContent(page_idx);
@@ -61,16 +61,16 @@ void PDFSelectionController::setSelectionEnd(std::size_t page_idx, const sf::Vec
   selection_dirty_ = true;
 }
 
-std::pair<std::size_t, sf::Vector2f> PDFSelectionController::getSelectionStart() const {
+std::pair<std::size_t, sf::Vector2f> PdfSelectionController::getSelectionStart() const {
   return {start_page_, start_point_};
 }
 
-std::pair<std::size_t, sf::Vector2f> PDFSelectionController::getSelectionEnd() const {
+std::pair<std::size_t, sf::Vector2f> PdfSelectionController::getSelectionEnd() const {
   return {end_page_, end_point_};
 }
 
-void PDFSelectionController::createSelection() {
-  if (isSelectionEmpty())
+void PdfSelectionController::createSelection() {
+  if (singlePointClick())
     return;
 
   std::size_t first_page = start_page_;
@@ -93,22 +93,22 @@ void PDFSelectionController::createSelection() {
 
     if (first_page == last_page)
       pages_[i].setSelections(
-          document_.getSelectionBoxesFromPage(i, PDFSelectionDirection::INSIDE, p1, p2)
+          document_.getSelectionBoxesFromPage(i, PdfSelectionDirection::INSIDE, p1, p2)
       );
     else if (i == first_page)
       pages_[i].setSelections(
-          document_.getSelectionBoxesFromPage(i, PDFSelectionDirection::DOWN, p1)
+          document_.getSelectionBoxesFromPage(i, PdfSelectionDirection::DOWN, p1)
       );
     else if (i == last_page)
-      pages_[i].setSelections(document_.getSelectionBoxesFromPage(i, PDFSelectionDirection::UP, p2));
+      pages_[i].setSelections(document_.getSelectionBoxesFromPage(i, PdfSelectionDirection::UP, p2));
     else
-      pages_[i].setSelections(document_.getSelectionBoxesFromPage(i, PDFSelectionDirection::ALL));
+      pages_[i].setSelections(document_.getSelectionBoxesFromPage(i, PdfSelectionDirection::ALL));
   }
 
   selection_dirty_ = false;
 }
 
-std::string PDFSelectionController::copySelection() {
+std::string PdfSelectionController::copySelection() {
   if (!isShowingSelection())
     return {};
 
@@ -125,13 +125,13 @@ std::string PDFSelectionController::copySelection() {
   for (std::size_t i = first_page; i <= last_page; ++i) {
     std::string part;
     if (first_page == last_page)
-      part = document_.copySelectionFromPage(i, PDFSelectionDirection::INSIDE, p1, p2);
+      part = document_.copySelectionFromPage(i, PdfSelectionDirection::INSIDE, p1, p2);
     else if (i == first_page)
-      part = document_.copySelectionFromPage(i, PDFSelectionDirection::DOWN, p1);
+      part = document_.copySelectionFromPage(i, PdfSelectionDirection::DOWN, p1);
     else if (i == last_page)
-      part = document_.copySelectionFromPage(i, PDFSelectionDirection::UP, p2);
+      part = document_.copySelectionFromPage(i, PdfSelectionDirection::UP, p2);
     else
-      part = document_.copySelectionFromPage(i, PDFSelectionDirection::ALL);
+      part = document_.copySelectionFromPage(i, PdfSelectionDirection::ALL);
 
     if (part.empty())
       continue;
@@ -143,17 +143,17 @@ std::string PDFSelectionController::copySelection() {
   return result;
 }
 
-void PDFSelectionController::showSelection() {
+void PdfSelectionController::showSelection() {
   selection_visible_ = true;
 }
 
-bool PDFSelectionController::isShowingSelection() const {
+bool PdfSelectionController::isShowingSelection() const {
   if (!selection_visible_ || start_page_ == kNone)
     return false;
   return selected_image_ || start_point_ != end_point_ || start_page_ != end_page_;
 }
 
-void PDFSelectionController::reset() {
+void PdfSelectionController::reset() {
   selection_visible_ = false;
   selection_dirty_ = false;
   start_page_ = kNone;

@@ -5,11 +5,11 @@
 
 namespace pdf {
 
-PDFDocument::PDFDocument() {
+PdfDocument::PdfDocument() {
   locks_ = {};
   locks_.user = this;
-  locks_.lock = &PDFDocument::lockMutex;
-  locks_.unlock = &PDFDocument::unlockMutex;
+  locks_.lock = &PdfDocument::lockMutex;
+  locks_.unlock = &PdfDocument::unlockMutex;
 
   ctx_ = fz_new_context(nullptr, &locks_, FZ_STORE_DEFAULT);
   if (!ctx_)
@@ -23,7 +23,7 @@ PDFDocument::PDFDocument() {
   }
 }
 
-void PDFDocument::openDocument(const std::string &filepath) {
+void PdfDocument::openDocument(const std::string &filepath) {
   closeDocument();
 
   fz_var(doc_);
@@ -41,7 +41,7 @@ void PDFDocument::openDocument(const std::string &filepath) {
   loadPages();
 }
 
-bool PDFDocument::authenticate(const std::string &password) {
+bool PdfDocument::authenticate(const std::string &password) {
   if (!doc_)
     return false;
 
@@ -61,7 +61,7 @@ bool PDFDocument::authenticate(const std::string &password) {
   return true;
 }
 
-void PDFDocument::closeDocument() {
+void PdfDocument::closeDocument() {
   pages_.clear();
 
   if (doc_) {
@@ -76,32 +76,32 @@ void PDFDocument::closeDocument() {
   page_with_max_width_ = 0;
 }
 
-void PDFDocument::reloadDocument() {
+void PdfDocument::reloadDocument() {
   if (!doc_ || filepath_.empty())
     return;
   openDocument(filepath_);
 }
 
-std::size_t PDFDocument::pageWithMaxWidth() const {
+std::size_t PdfDocument::pageWithMaxWidth() const {
   if (!doc_)
     return 0;
   return page_with_max_width_;
 }
 
-std::string &PDFDocument::getFilePath() {
+std::string &PdfDocument::getFilePath() {
   return filepath_;
 }
 
-PDFPage &PDFDocument::getPage(std::size_t page_idx) {
+PdfPage &PdfDocument::getPage(std::size_t page_idx) {
   return pages_[page_idx];
 }
 
-std::vector<fz_rect> PDFDocument::searchPage(std::size_t page_idx, const std::string &needle) {
+std::vector<fz_rect> PdfDocument::searchPage(std::size_t page_idx, const std::string &needle) {
   std::vector<fz_rect> rects;
   if (!doc_ || page_idx >= pages_.size() || needle.empty())
     return rects;
 
-  PDFPage &page = pages_[page_idx];
+  PdfPage &page = pages_[page_idx];
   loadPageContent(page_idx);
 
   const std::vector<fz_quad> quads = page.searchText(ctx_, needle);
@@ -112,16 +112,16 @@ std::vector<fz_rect> PDFDocument::searchPage(std::size_t page_idx, const std::st
   return rects;
 }
 
-const std::vector<fz_quad> *PDFDocument::getSelectionBoxesFromPage(
+const std::vector<fz_quad> *PdfDocument::getSelectionBoxesFromPage(
     std::size_t page_idx,
-    PDFSelectionDirection direction,
+    PdfSelectionDirection direction,
     const std::optional<sf::Vector2f> &mouse_pos1,
     const std::optional<sf::Vector2f> &mouse_pos2
 ) {
   if (!doc_ || page_idx >= pages_.size())
     return nullptr;
 
-  PDFPage &page = pages_[page_idx];
+  PdfPage &page = pages_[page_idx];
   loadPageContent(page_idx);
 
   const auto pts = selectionPoints(page_idx, direction, mouse_pos1, mouse_pos2);
@@ -131,16 +131,16 @@ const std::vector<fz_quad> *PDFDocument::getSelectionBoxesFromPage(
   return &page.selectPage(ctx_, pts->first, pts->second);
 }
 
-std::string PDFDocument::copySelectionFromPage(
+std::string PdfDocument::copySelectionFromPage(
     std::size_t page_idx,
-    PDFSelectionDirection direction,
+    PdfSelectionDirection direction,
     const std::optional<sf::Vector2f> &mouse_pos1,
     const std::optional<sf::Vector2f> &mouse_pos2
 ) {
   if (!doc_ || page_idx >= pages_.size())
     return {};
 
-  PDFPage &page = pages_[page_idx];
+  PdfPage &page = pages_[page_idx];
   loadPageContent(page_idx);
 
   const auto pts = selectionPoints(page_idx, direction, mouse_pos1, mouse_pos2);
@@ -149,23 +149,23 @@ std::string PDFDocument::copySelectionFromPage(
   return page.copySelection(ctx_, pts->first, pts->second);
 }
 
-const std::vector<OutlineEntry> &PDFDocument::getOutline() const {
+const std::vector<OutlineEntry> &PdfDocument::getOutline() const {
   return outline_;
 }
 
-bool PDFDocument::isOpen() const {
+bool PdfDocument::isOpen() const {
   return doc_;
 }
 
-bool PDFDocument::needsAuth() const {
+bool PdfDocument::needsAuth() const {
   return doc_ && requires_password_;
 }
 
-bool PDFDocument::hasChanges() const {
+bool PdfDocument::hasChanges() const {
   return is_edited_;
 }
 
-void PDFDocument::loadPageContent(std::size_t idx) {
+void PdfDocument::loadPageContent(std::size_t idx) {
   if (pages_[idx].isContentLoaded())
     return;
 
@@ -196,7 +196,7 @@ void PDFDocument::loadPageContent(std::size_t idx) {
   fz_catch(ctx_) throw std::runtime_error("Failed to load text from page");
 }
 
-void PDFDocument::saveChanges(const std::filesystem::path &path) {
+void PdfDocument::saveChanges(const std::filesystem::path &path) {
   fz_try(ctx_) {
     pdf_write_options opts = pdf_default_write_options;
     pdf_document *pdf = pdf_specifics(ctx_, doc_);
@@ -211,13 +211,13 @@ void PDFDocument::saveChanges(const std::filesystem::path &path) {
 }
 
 std::vector<std::size_t>
-PDFDocument::createAnnotations(enum pdf_annot_type type, const sf::Color &color) {
+PdfDocument::createAnnotations(enum pdf_annot_type type, const sf::Color &color) {
   std::vector<std::size_t> changed;
   if (!doc_)
     return changed;
 
   for (std::size_t i = 0; i < pages_.size(); ++i) {
-    PDFPage &page = pages_[i];
+    PdfPage &page = pages_[i];
     if (!page.hasSelections())
       continue;
 
@@ -233,7 +233,7 @@ PDFDocument::createAnnotations(enum pdf_annot_type type, const sf::Color &color)
   return changed;
 }
 
-bool PDFDocument::replaceAnnotations(
+bool PdfDocument::replaceAnnotations(
     std::size_t page_idx,
     const sf::Vector2f &page_loc,
     enum pdf_annot_type type,
@@ -251,7 +251,7 @@ bool PDFDocument::replaceAnnotations(
   return ok;
 }
 
-bool PDFDocument::removeAnnotations(std::size_t page_idx, const sf::Vector2f &page_loc) {
+bool PdfDocument::removeAnnotations(std::size_t page_idx, const sf::Vector2f &page_loc) {
   if (!doc_ || page_idx >= pages_.size())
     return false;
 
@@ -264,26 +264,53 @@ bool PDFDocument::removeAnnotations(std::size_t page_idx, const sf::Vector2f &pa
   return ok;
 }
 
-void PDFDocument::clearSelections() {
+bool PdfDocument::mouseInAnnotation(std::size_t page_idx, const sf::Vector2f &page_loc) {
+  if (!doc_ || page_idx >= pages_.size())
+    return false;
+
+  pdf_document *pdf = pdf_specifics(ctx_, doc_);
+  if (!pdf)
+    return false;
+
+  const fz_point pt = fz_make_point(page_loc.x, page_loc.y);
+  pdf_page *ppage = nullptr;
+  bool found = false;
+  fz_var(ppage);
+  fz_var(found);
+
+  fz_try(ctx_) {
+    ppage = pdf_load_page(ctx_, pdf, static_cast<int>(page_idx));
+    found = findAnnotAt(ppage, pt) != nullptr;
+  }
+  fz_always(ctx_) {
+    if (ppage)
+      pdf_drop_page(ctx_, ppage);
+  }
+  fz_catch(ctx_) throw std::runtime_error("Error while finding annotations in page");
+
+  return found;
+}
+
+void PdfDocument::clearSelections() {
   for (auto &page : pages_) {
     if (page.hasSelections())
       page.clearSelections();
   }
 }
 
-std::size_t PDFDocument::pageCount() const {
+std::size_t PdfDocument::pageCount() const {
   return page_count_;
 }
 
-FzContextPtr PDFDocument::cloneContext() const {
+FzContextPtr PdfDocument::cloneContext() const {
   return FzContextPtr(fz_clone_context(ctx_), &fz_drop_context);
 }
 
-fz_document *PDFDocument::getDoc() const {
+fz_document *PdfDocument::getDoc() const {
   return doc_;
 }
 
-PDFDocument::~PDFDocument() {
+PdfDocument::~PdfDocument() {
   closeDocument();
 
   if (ctx_) {
@@ -292,15 +319,15 @@ PDFDocument::~PDFDocument() {
   }
 }
 
-void PDFDocument::lockMutex(void *user, int lock) {
-  static_cast<PDFDocument *>(user)->mutexes_[lock].lock();
+void PdfDocument::lockMutex(void *user, int lock) {
+  static_cast<PdfDocument *>(user)->mutexes_[lock].lock();
 }
 
-void PDFDocument::unlockMutex(void *user, int lock) {
-  static_cast<PDFDocument *>(user)->mutexes_[lock].unlock();
+void PdfDocument::unlockMutex(void *user, int lock) {
+  static_cast<PdfDocument *>(user)->mutexes_[lock].unlock();
 }
 
-void PDFDocument::loadPages() {
+void PdfDocument::loadPages() {
   fz_try(ctx_) page_count_ = fz_count_pages(ctx_, doc_);
   fz_catch(ctx_) throw std::runtime_error("Failed to count number of pages");
 
@@ -331,7 +358,7 @@ void PDFDocument::loadPages() {
   }
 }
 
-void PDFDocument::loadOutline() {
+void PdfDocument::loadOutline() {
   outline_.clear();
   fz_outline *root = nullptr;
 
@@ -372,9 +399,9 @@ void PDFDocument::loadOutline() {
   fz_drop_outline(ctx_, root);
 }
 
-std::optional<std::pair<fz_point, fz_point>> PDFDocument::selectionPoints(
+std::optional<std::pair<fz_point, fz_point>> PdfDocument::selectionPoints(
     std::size_t page_idx,
-    PDFSelectionDirection direction,
+    PdfSelectionDirection direction,
     const std::optional<sf::Vector2f> &mouse_pos1,
     const std::optional<sf::Vector2f> &mouse_pos2
 ) const {
@@ -383,19 +410,19 @@ std::optional<std::pair<fz_point, fz_point>> PDFDocument::selectionPoints(
   fz_point b = fz_make_point(bounds.x1, bounds.y1);
 
   switch (direction) {
-  case PDFSelectionDirection::ALL:
+  case PdfSelectionDirection::ALL:
     break;
-  case PDFSelectionDirection::UP:
+  case PdfSelectionDirection::UP:
     if (!mouse_pos1)
       return std::nullopt;
     b = fz_make_point(mouse_pos1->x, mouse_pos1->y);
     break;
-  case PDFSelectionDirection::DOWN:
+  case PdfSelectionDirection::DOWN:
     if (!mouse_pos1)
       return std::nullopt;
     a = fz_make_point(mouse_pos1->x, mouse_pos1->y);
     break;
-  case PDFSelectionDirection::INSIDE:
+  case PdfSelectionDirection::INSIDE:
     if (!mouse_pos1 || !mouse_pos2)
       return std::nullopt;
     a = fz_make_point(mouse_pos1->x, mouse_pos1->y);
@@ -407,7 +434,7 @@ std::optional<std::pair<fz_point, fz_point>> PDFDocument::selectionPoints(
   return std::make_pair(a, b);
 }
 
-pdf_annot *PDFDocument::findAnnotAt(pdf_page *page, const fz_point &pt) const {
+pdf_annot *PdfDocument::findAnnotAt(pdf_page *page, const fz_point &pt) const {
   pdf_annot *target = nullptr;
   for (pdf_annot *a = pdf_first_annot(ctx_, page); a; a = pdf_next_annot(ctx_, a)) {
     const enum pdf_annot_type t = pdf_annot_type(ctx_, a);
@@ -430,7 +457,7 @@ pdf_annot *PDFDocument::findAnnotAt(pdf_page *page, const fz_point &pt) const {
   return target;
 }
 
-bool PDFDocument::addAnnotationInPage(
+bool PdfDocument::addAnnotationInPage(
     std::size_t page_idx,
     const std::vector<fz_quad> &quads,
     enum pdf_annot_type type,
@@ -466,7 +493,7 @@ bool PDFDocument::addAnnotationInPage(
     if (annot)
       pdf_drop_annot(ctx_, annot);
     if (page)
-      fz_drop_page(ctx_, &page->super);
+      pdf_drop_page(ctx_, page);
   }
   fz_catch(ctx_) {
     ok = false;
@@ -475,7 +502,7 @@ bool PDFDocument::addAnnotationInPage(
   return ok;
 }
 
-bool PDFDocument::replaceAnnotationsInPage(
+bool PdfDocument::replaceAnnotationsInPage(
     std::size_t page_idx, const fz_point &pt, enum pdf_annot_type type, const sf::Color &color
 ) {
   pdf_document *pdf = pdf_specifics(ctx_, doc_);
@@ -517,27 +544,29 @@ bool PDFDocument::replaceAnnotationsInPage(
     if (fresh)
       pdf_drop_annot(ctx_, fresh);
     if (page)
-      fz_drop_page(ctx_, &page->super);
+      pdf_drop_page(ctx_, page);
   }
   fz_catch(ctx_) ok = false;
 
   return ok;
 }
 
-bool PDFDocument::removeAnnotationsInPage(std::size_t page_idx, const fz_point &pt) {
+bool PdfDocument::removeAnnotationsInPage(std::size_t page_idx, const fz_point &pt) {
   pdf_document *pdf = pdf_specifics(ctx_, doc_);
   if (!pdf)
     return false;
 
   pdf_page *page = nullptr;
+  pdf_annot *target = nullptr;
   bool removed = false;
   fz_var(page);
+  fz_var(target);
   fz_var(removed);
 
   fz_try(ctx_) {
     page = pdf_load_page(ctx_, pdf, static_cast<int>(page_idx));
 
-    pdf_annot *target = findAnnotAt(page, pt);
+    target = findAnnotAt(page, pt);
     if (target) {
       pdf_delete_annot(ctx_, page, target);
       removed = true;
@@ -545,7 +574,7 @@ bool PDFDocument::removeAnnotationsInPage(std::size_t page_idx, const fz_point &
   }
   fz_always(ctx_) {
     if (page)
-      fz_drop_page(ctx_, &page->super);
+      pdf_drop_page(ctx_, page);
   }
   fz_catch(ctx_) removed = false;
 

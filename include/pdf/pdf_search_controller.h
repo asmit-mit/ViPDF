@@ -8,12 +8,12 @@
 
 namespace pdf {
 
-class PDFSearchController {
+class PdfSearchController {
 public:
-  PDFSearchController(std::vector<ui::PageView> &pages);
+  PdfSearchController(std::vector<ui::PageView> &pages);
 
   std::optional<std::size_t>
-  search(const std::u32string &text, std::size_t anchor, pdf::PDFDocument &document);
+  search(const std::u32string &text, std::size_t anchor, pdf::PdfDocument &document);
   std::optional<int> getSelectedPage() const;
   std::size_t getCurrSearchResult() const;
   std::size_t getLocalSearchResult() const;

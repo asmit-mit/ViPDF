@@ -32,7 +32,7 @@ public:
     std::string message_suffix;
     core::Events::Dialog payload_event{core::Events::Dialog::None};
 
-    ui::UIElements return_focus = ui::UIElements::PDFView;
+    ui::UIElements return_focus = ui::UIElements::PdfView;
     bool refocus_on_accept = true;
 
     std::function<Outcome(const std::string &input)> onSubmit;

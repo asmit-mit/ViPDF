@@ -9,10 +9,10 @@
 
 namespace pdf {
 
-PDFSearchController::PDFSearchController(std::vector<ui::PageView> &pages) : pages_(pages) {}
+PdfSearchController::PdfSearchController(std::vector<ui::PageView> &pages) : pages_(pages) {}
 
-std::optional<std::size_t> PDFSearchController::search(
-    const std::u32string &text, std::size_t anchor, pdf::PDFDocument &document
+std::optional<std::size_t> PdfSearchController::search(
+    const std::u32string &text, std::size_t anchor, pdf::PdfDocument &document
 ) {
   if (!document.isOpen())
     return std::nullopt;
@@ -66,29 +66,29 @@ std::optional<std::size_t> PDFSearchController::search(
   return closest_page;
 }
 
-std::optional<int> PDFSearchController::getSelectedPage() const {
+std::optional<int> PdfSearchController::getSelectedPage() const {
   if (selected_page_ >= 0 && static_cast<size_t>(selected_page_) < pages_.size())
     return selected_page_;
   return std::nullopt;
 }
 
-std::size_t PDFSearchController::getCurrSearchResult() const {
+std::size_t PdfSearchController::getCurrSearchResult() const {
   return curr_search_result_;
 }
 
-std::size_t PDFSearchController::getLocalSearchResult() const {
+std::size_t PdfSearchController::getLocalSearchResult() const {
   return local_search_result_;
 }
 
-std::size_t PDFSearchController::getTotalSearchResult() const {
+std::size_t PdfSearchController::getTotalSearchResult() const {
   return total_search_results_;
 }
 
-bool PDFSearchController::isShowingSearchResult() const {
+bool PdfSearchController::isShowingSearchResult() const {
   return show_search_result_boxes_;
 }
 
-void PDFSearchController::showSearchResults() {
+void PdfSearchController::showSearchResults() {
   if (show_search_result_boxes_)
     return;
 
@@ -97,7 +97,7 @@ void PDFSearchController::showSearchResults() {
     page.showSearchResults();
 }
 
-void PDFSearchController::hideSearchResults() {
+void PdfSearchController::hideSearchResults() {
   if (!show_search_result_boxes_)
     return;
 
@@ -106,15 +106,15 @@ void PDFSearchController::hideSearchResults() {
     page.hideSearchResults();
 }
 
-bool PDFSearchController::isSearchPosDirty() const {
+bool PdfSearchController::isSearchPosDirty() const {
   return search_pos_dirty_;
 }
 
-void PDFSearchController::clearSearchPosDirty() {
+void PdfSearchController::clearSearchPosDirty() {
   search_pos_dirty_ = false;
 }
 
-void PDFSearchController::reset() {
+void PdfSearchController::reset() {
   if (selected_page_ >= 0 && (size_t)selected_page_ < pages_.size())
     pages_[selected_page_].setSelectedSearchResult(-1);
   selected_page_ = -1;
@@ -129,7 +129,7 @@ void PDFSearchController::reset() {
   }
 }
 
-std::optional<int> PDFSearchController::goNext(std::size_t anchor) {
+std::optional<int> PdfSearchController::goNext(std::size_t anchor) {
   if (total_search_results_ == 0)
     return std::nullopt;
 
@@ -165,7 +165,7 @@ std::optional<int> PDFSearchController::goNext(std::size_t anchor) {
   return static_cast<int>(next);
 }
 
-std::optional<int> PDFSearchController::goPrev(std::size_t anchor) {
+std::optional<int> PdfSearchController::goPrev(std::size_t anchor) {
   if (total_search_results_ == 0)
     return std::nullopt;
 

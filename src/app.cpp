@@ -60,6 +60,7 @@ ViPDF::ViPDF()
       external_link_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       cmdline_textbox_(font_library_, glyph_atlas_, utils::TEXT_SIZE, ""),
       cmdline_completions_(font_library_, glyph_atlas_),
+      context_menu_(font_library_.getSfFont(graphics::FontType::Regular), event_bus_, config_reader_.getConfig()),
       external_link_dialog_(
           font_library_,
           event_bus_,
@@ -166,6 +167,7 @@ void ViPDF::run() {
     notifications_.update();
     password_dialog_.update();
     external_link_dialog_.update();
+    context_menu_.update();
 
     bool dirty = force_redraw_;
     force_redraw_ = false;
@@ -175,6 +177,7 @@ void ViPDF::run() {
     dirty |= notifications_.getAndConsumeDrawFlag();
     dirty |= password_dialog_.getAndConsumeDrawFlag();
     dirty |= external_link_dialog_.getAndConsumeDrawFlag();
+    dirty |= context_menu_.getAndConsumeDrawFlag();
 
     if (!dirty) {
       if (busy)
@@ -191,6 +194,7 @@ void ViPDF::run() {
     notifications_.draw(window_);
     password_dialog_.draw(window_);
     external_link_dialog_.draw(window_);
+    context_menu_.draw(window_);
 
     window_.display();
   }
@@ -303,7 +307,7 @@ void ViPDF::initUI() {
 
   window_ = sf::
       RenderWindow(sf::VideoMode({RES_X_, RES_Y_}), "Vim PDF Reader", (sf::Style::Resize + sf::Style::Close), sf::State::Windowed, settings);
-  focus_ = ui::UIElements::PDFView;
+  focus_ = ui::UIElements::PdfView;
 
   window_.setFramerateLimit(FPS_);
   window_.setKeyRepeatEnabled(true);
@@ -316,6 +320,7 @@ void ViPDF::initUI() {
   document_view_.onResize(view_.getSize());
   password_dialog_.onResize(view_.getSize());
   external_link_dialog_.onResize(view_.getSize());
+  context_menu_.onResize(view_.getSize());
   window_.setMouseCursor(arrow_cursor_);
 }
 
@@ -354,9 +359,10 @@ void ViPDF::handleEvent(const sf::Event &event) {
     document_view_.onResize(view_.getSize());
     notifications_.onResize(view_.getSize());
     external_link_dialog_.onResize(view_.getSize());
+    context_menu_.onResize(view_.getSize());
   }
 
-  if (focus_ == ui::UIElements::PDFView) {
+  if (focus_ == ui::UIElements::PdfView) {
     if (const auto *key = event.getIf<sf::Event::KeyPressed>()) {
       if (key->code == sf::Keyboard::Key::Semicolon && key->shift &&
           focus_ != ui::UIElements::Cmdline) {
@@ -376,4 +382,5 @@ void ViPDF::handleEvent(const sf::Event &event) {
   notifications_.handleEvent(event);
   password_dialog_.handleEvent(event);
   external_link_dialog_.handleEvent(event);
+  context_menu_.handleEvent(event);
 }

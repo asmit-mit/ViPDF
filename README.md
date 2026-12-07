@@ -286,6 +286,12 @@ msg_text = 0xebdfc3
 textbox_highlight = 0x7daea3
 highlight_text = 0x3c3836
 
+[context_menu]
+background = 0x1d2021
+background_hover = 0x3c3836
+outline = 0x5b554d
+msg_text = 0xebdfc3
+
 [statusbar]
 background = 0x282828
 text = 0xebdfc3
@@ -325,7 +331,8 @@ search = 1000
 | `[cmdline]`      | `background`, `text`, `textbox_highlight`, `highlight_text`                        | Command line colors                                                                  |
 | `[completions]`  | `background`, `left_text`, `right_text`, `highlight`                               | Completion popup colors                                                              |
 | `[notification]` | `background_idle`, `background_hover`, `outline`, `heading_text`, `msg_text`       | Notification colors                                                                  |
-| `[dialog]`       | `background`, `outline`, `textbox_*`, `heading_text`, `msg_text`, `highlight_text` | Dialog prompt for encrypted PDFs or opening external links                           |
+| `[dialog]`       | `background`, `outline`, `textbox_*`, `heading_text`, `msg_text`, `highlight_text` | Dialog prompt colors                                                                 |
+| `[context_menu]` | `background`, `background_hover`, `outline*`, `msg_text`                           | Context menu colors                                                                  |
 | `[statusbar]`    | `background`, `text`                                                               | Status bar colors                                                                    |
 | `[highlights]`   | `selection`, `search`, `search_box`                                                | Selection and search match colors (alpha supported)                                  |
 | `[highlights]`   | `color_1` ... `color_5`                                                            | Annotation palette                                                                   |

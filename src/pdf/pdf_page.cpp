@@ -4,9 +4,9 @@
 
 namespace pdf {
 
-PDFPage::PDFPage(std::size_t idx, fz_rect bounds) : page_idx_(idx), page_bounds_(bounds) {}
+PdfPage::PdfPage(std::size_t idx, fz_rect bounds) : page_idx_(idx), page_bounds_(bounds) {}
 
-PDFPage::PDFPage(PDFPage &&other) noexcept {
+PdfPage::PdfPage(PdfPage &&other) noexcept {
   std::lock_guard lock(other.mutex_);
   page_idx_ = other.page_idx_;
   page_bounds_ = other.page_bounds_;
@@ -20,7 +20,7 @@ PDFPage::PDFPage(PDFPage &&other) noexcept {
   other.text_content_loaded_ = false;
 }
 
-PDFPage &PDFPage::operator=(PDFPage &&other) noexcept {
+PdfPage &PdfPage::operator=(PdfPage &&other) noexcept {
   if (this == &other)
     return *this;
 
@@ -38,11 +38,11 @@ PDFPage &PDFPage::operator=(PDFPage &&other) noexcept {
   return *this;
 }
 
-fz_rect PDFPage::getPageBounds() const {
+fz_rect PdfPage::getPageBounds() const {
   return page_bounds_;
 }
 
-void PDFPage::loadContent(fz_context *ctx, fz_document *doc, FzStextPagePtr stext, fz_link *links) {
+void PdfPage::loadContent(fz_context *ctx, fz_document *doc, FzStextPagePtr stext, fz_link *links) {
   {
     std::lock_guard lock(mutex_);
     if (text_content_loaded_)
@@ -84,12 +84,12 @@ void PDFPage::loadContent(fz_context *ctx, fz_document *doc, FzStextPagePtr stex
     if (!l->uri || fz_is_empty_rect(l->rect))
       continue;
 
-    PDFLinkInfo info;
+    PdfLinkInfo info;
     if (fz_is_external_link(ctx, l->uri)) {
-      info.type = PDFLinkType::EXTERNAL;
+      info.type = PdfLinkType::EXTERNAL;
       info.url = l->uri;
     } else {
-      info.type = PDFLinkType::INTERNAL;
+      info.type = PdfLinkType::INTERNAL;
       resolveLinkPage(ctx, doc, l->uri, info);
       if (info.target_page < 0)
         continue;
@@ -113,17 +113,17 @@ void PDFPage::loadContent(fz_context *ctx, fz_document *doc, FzStextPagePtr stex
   text_content_loaded_ = true;
 }
 
-fz_stext_page *PDFPage::stext() const {
+fz_stext_page *PdfPage::stext() const {
   std::lock_guard lock(mutex_);
   return stext_.get();
 }
 
-void PDFPage::resetStext() {
+void PdfPage::resetStext() {
   std::lock_guard lock(mutex_);
   stext_.reset();
 }
 
-std::vector<fz_quad> PDFPage::searchText(fz_context *ctx, const std::string &needle) const {
+std::vector<fz_quad> PdfPage::searchText(fz_context *ctx, const std::string &needle) const {
   std::lock_guard lock(mutex_);
   if (!stext_ || needle.empty())
     return {};
@@ -147,7 +147,7 @@ std::vector<fz_quad> PDFPage::searchText(fz_context *ctx, const std::string &nee
   return hits;
 }
 
-const std::vector<fz_quad> &PDFPage::selectPage(fz_context *ctx, fz_point a, fz_point b) const {
+const std::vector<fz_quad> &PdfPage::selectPage(fz_context *ctx, fz_point a, fz_point b) {
   std::lock_guard lock(mutex_);
   if (!stext_)
     return selection_quads_;
@@ -165,7 +165,7 @@ const std::vector<fz_quad> &PDFPage::selectPage(fz_context *ctx, fz_point a, fz_
   return selection_quads_;
 }
 
-std::string PDFPage::copySelection(fz_context *ctx, fz_point a, fz_point b) const {
+std::string PdfPage::copySelection(fz_context *ctx, fz_point a, fz_point b) const {
   std::lock_guard lock(mutex_);
   if (!stext_)
     return {};
@@ -186,26 +186,26 @@ std::string PDFPage::copySelection(fz_context *ctx, fz_point a, fz_point b) cons
   return text;
 }
 
-bool PDFPage::isContentLoaded() const {
+bool PdfPage::isContentLoaded() const {
   std::lock_guard lock(mutex_);
   return text_content_loaded_;
 }
 
-bool PDFPage::hasSelections() const {
+bool PdfPage::hasSelections() const {
   std::lock_guard lock(mutex_);
   return !selection_quads_.empty();
 }
 
-void PDFPage::clearSelections() {
+void PdfPage::clearSelections() {
   std::lock_guard lock(mutex_);
   selection_quads_.clear();
 }
 
-const std::vector<fz_quad> &PDFPage::getSelectionFzQuads() const {
+const std::vector<fz_quad> &PdfPage::getSelectionFzQuads() const {
   return selection_quads_;
 }
 
-bool PDFPage::mouseInText(sf::Vector2f pos) const {
+bool PdfPage::mouseInText(sf::Vector2f pos) const {
   std::lock_guard lock(mutex_);
   if (!text_content_loaded_ || text_rects_.empty())
     return false;
@@ -228,7 +228,7 @@ bool PDFPage::mouseInText(sf::Vector2f pos) const {
   return false;
 }
 
-std::optional<PDFLinkInfo> PDFPage::mouseInLink(sf::Vector2f pos) const {
+std::optional<PdfLinkInfo> PdfPage::mouseInLink(sf::Vector2f pos) const {
   std::lock_guard lock(mutex_);
   fz_point p = fz_make_point(pos.x, pos.y);
   for (const LinkRect &l : link_rects_) {
@@ -238,7 +238,7 @@ std::optional<PDFLinkInfo> PDFPage::mouseInLink(sf::Vector2f pos) const {
   return std::nullopt;
 }
 
-fz_image *PDFPage::mouseInImage(sf::Vector2f pos) const {
+fz_image *PdfPage::mouseInImage(sf::Vector2f pos) const {
   std::lock_guard lock(mutex_);
   fz_point p = fz_make_point(pos.x, pos.y);
   for (const ImageRect &img : img_rects_) {
@@ -248,8 +248,18 @@ fz_image *PDFPage::mouseInImage(sf::Vector2f pos) const {
   return nullptr;
 }
 
-void PDFPage::resolveLinkPage(
-    fz_context *ctx, fz_document *doc, const char *uri, PDFLinkInfo &info
+bool PdfPage::mouseInSelection(sf::Vector2f pos) const {
+  std::lock_guard lock(mutex_);
+  fz_point p = fz_make_point(pos.x, pos.y);
+  for (const fz_quad &quad : selection_quads_) {
+    if (fz_is_point_inside_quad(p, quad))
+      return true;
+  }
+  return false;
+}
+
+void PdfPage::resolveLinkPage(
+    fz_context *ctx, fz_document *doc, const char *uri, PdfLinkInfo &info
 ) {
   int page = -1;
   fz_var(page);

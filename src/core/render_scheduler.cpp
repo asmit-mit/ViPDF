@@ -6,7 +6,7 @@
 namespace core {
 
 RenderScheduler::RenderScheduler(
-    pdf::PDFDocument &document, pdf::PDFRenderer &renderer, const Config &config
+    pdf::PdfDocument &document, pdf::PdfRenderer &renderer, const Config &config
 )
     : document_(document), renderer_(renderer), image_cache_(config.page_cache_size),
       texture_cache_(config.page_cache_size), active_jobs_(0), quiescing_(false) {
@@ -31,7 +31,7 @@ RenderScheduler::~RenderScheduler() {
   clearCacheLocked();
 }
 
-void RenderScheduler::request(const pdf::PDFRenderKey &key) {
+void RenderScheduler::request(const pdf::PdfRenderKey &key) {
   {
     std::lock_guard lock(lock_);
     requestLocked(key);
@@ -55,7 +55,7 @@ void RenderScheduler::refreshPages(const std::vector<size_t> &pages) {
       if (slot.current && targets.contains(slot.current->page_idx))
         slot.stale = true;
 
-    std::vector<pdf::PDFRenderKey> stale;
+    std::vector<pdf::PdfRenderKey> stale;
     for (const auto &entry : texture_cache_)
       if (targets.contains(entry.key.page_idx))
         stale.push_back(entry.key);
@@ -73,7 +73,7 @@ void RenderScheduler::refreshPages(const std::vector<size_t> &pages) {
   cv_work_.notify_all();
 }
 
-sf::Vector2u RenderScheduler::getPageSize(const pdf::PDFRenderKey &key) const {
+sf::Vector2u RenderScheduler::getPageSize(const pdf::PdfRenderKey &key) const {
   {
     std::lock_guard lock(lock_);
 
@@ -87,7 +87,7 @@ sf::Vector2u RenderScheduler::getPageSize(const pdf::PDFRenderKey &key) const {
   return renderer_.getPageSize(document_.getPage(key.page_idx).getPageBounds(), key);
 }
 
-std::shared_ptr<sf::Texture> RenderScheduler::getTexture(const pdf::PDFRenderKey &key) {
+std::shared_ptr<sf::Texture> RenderScheduler::getTexture(const pdf::PdfRenderKey &key) {
   sf::Image image;
 
   {
@@ -135,7 +135,7 @@ void RenderScheduler::resume() {
   quiescing_ = false;
 }
 
-void RenderScheduler::requestLocked(const pdf::PDFRenderKey &key) {
+void RenderScheduler::requestLocked(const pdf::PdfRenderKey &key) {
   if (quiescing_)
     return;
 
@@ -168,7 +168,7 @@ void RenderScheduler::workerLoop(std::stop_token st, std::size_t idx) {
     if (st.stop_requested())
       return;
 
-    pdf::PDFRenderKey key = job_queue_.front();
+    pdf::PdfRenderKey key = job_queue_.front();
     job_queue_.pop_front();
     active_jobs_++;
 

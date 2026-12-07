@@ -2,14 +2,14 @@
 
 namespace pdf {
 
-PDFViewController::PDFViewController(
+PdfViewController::PdfViewController(
     core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages
 )
     : scheduler_(scheduler), pages_(pages) {
   reset();
 }
 
-void PDFViewController::setZoom(float zoom, bool wait) {
+void PdfViewController::setZoom(float zoom, bool wait) {
   const float clamped = std::clamp(zoom, MIN_ZOOM_, MAX_ZOOM_);
   if (clamped == target_state_.zoom)
     return;
@@ -22,7 +22,7 @@ void PDFViewController::setZoom(float zoom, bool wait) {
   sync_state_dirty_ = true;
 }
 
-void PDFViewController::setRotate(int rotate, bool wait) {
+void PdfViewController::setRotate(int rotate, bool wait) {
   const int clamped = ((rotate % 4) + 4) % 4;
   if (clamped == target_state_.rotate)
     return;
@@ -35,54 +35,54 @@ void PDFViewController::setRotate(int rotate, bool wait) {
   sync_state_dirty_ = true;
 }
 
-void PDFViewController::setSyncDirty() {
+void PdfViewController::setSyncDirty() {
   sync_state_dirty_ = true;
 }
 
-void PDFViewController::setWindowSize(sf::Vector2f window_size) {
+void PdfViewController::setWindowSize(sf::Vector2f window_size) {
   window_size_ = window_size;
 }
 
-float PDFViewController::getZoom() const {
+float PdfViewController::getZoom() const {
   return target_state_.zoom;
 }
 
-int PDFViewController::getRotate() const {
+int PdfViewController::getRotate() const {
   return target_state_.rotate;
 }
 
-bool PDFViewController::isUpdatePending() const {
+bool PdfViewController::isUpdatePending() const {
   return pending_page_update_;
 }
 
-bool PDFViewController::isSyncDirty() const {
+bool PdfViewController::isSyncDirty() const {
   return sync_state_dirty_;
 }
 
-ui::VisualInfo PDFViewController::getState() const {
+ui::VisualInfo PdfViewController::getState() const {
   return target_state_;
 }
 
-bool PDFViewController::canUpdatePages() const {
+bool PdfViewController::canUpdatePages() const {
   return pending_page_update_ && scale_rot_update_timer_.getElapsedTime() > SCALE_ROT_DEBOUNCE_MS_;
 }
 
-void PDFViewController::clearPendingUpdates() {
+void PdfViewController::clearPendingUpdates() {
   pending_page_update_ = false;
 }
 
-void PDFViewController::clearSyncDirty() {
+void PdfViewController::clearSyncDirty() {
   sync_state_dirty_ = false;
 }
 
-void PDFViewController::syncWithTargetState(
+void PdfViewController::syncWithTargetState(
     std::size_t front, std::size_t anchor, std::size_t back
 ) {
   if (!sync_state_dirty_ || pages_.empty())
     return;
 
   for (std::size_t i = front; i <= back; ++i) {
-    pdf::PDFRenderKey target_key{i, target_state_.zoom, target_state_.rotate, 0};
+    pdf::PdfRenderKey target_key{i, target_state_.zoom, target_state_.rotate, 0};
     auto &page = pages_[i];
     if (!page.hasTexture() ||
         (page.getKey().rotate == target_key.rotate && page.getKey().zoom == target_key.zoom))
@@ -122,7 +122,7 @@ void PDFViewController::syncWithTargetState(
   sync_state_dirty_ = false;
 }
 
-void PDFViewController::reset() {
+void PdfViewController::reset() {
   target_state_.zoom = 1.f;
   target_state_.rotate = 0;
   sync_state_dirty_ = false;

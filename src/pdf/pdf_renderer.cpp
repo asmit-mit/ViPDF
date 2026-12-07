@@ -5,15 +5,15 @@
 
 namespace pdf {
 
-PDFRenderer::PDFRenderer(FzContextPtr ctx, int32_t recolor_dark, int32_t recolor_light)
+PdfRenderer::PdfRenderer(FzContextPtr ctx, int32_t recolor_dark, int32_t recolor_light)
     : drop_ctx_(std::move(ctx)), display_list_cache_(utils::DISPLAY_LIST_CACHE_SIZE),
       fz_rect_cache_(utils::DISPLAY_LIST_CACHE_SIZE), recolor_dark_(recolor_dark),
       recolor_light_(recolor_light) {}
 
-void PDFRenderer::render(
+void PdfRenderer::render(
     fz_context *ctx,
     fz_document *doc,
-    const PDFRenderKey &key,
+    const PdfRenderKey &key,
     std::vector<uint8_t> &rgba,
     sf::Image &image
 ) {
@@ -28,7 +28,7 @@ void PDFRenderer::render(
   rastarizeToBitmap(ctx, pix.get(), rgba, image);
 }
 
-sf::Vector2u PDFRenderer::getPageSize(const fz_rect &bounds, const PDFRenderKey &key) {
+sf::Vector2u PdfRenderer::getPageSize(const fz_rect &bounds, const PdfRenderKey &key) {
   FzRectKey fz_rect_key{bounds, key};
   {
     std::lock_guard lock(rect_mutex_);
@@ -50,18 +50,18 @@ sf::Vector2u PDFRenderer::getPageSize(const fz_rect &bounds, const PDFRenderKey 
   return size;
 }
 
-void PDFRenderer::invalidatePage(std::size_t page_idx) {
+void PdfRenderer::invalidatePage(std::size_t page_idx) {
   std::lock_guard lock(display_list_mutex_);
   display_list_cache_.erase(page_idx);
 }
 
-void PDFRenderer::clearCache() {
+void PdfRenderer::clearCache() {
   std::lock_guard lock(display_list_mutex_);
   display_list_cache_.clear();
 }
 
 FzDisplayList
-PDFRenderer::getOrLoadDisplayList(std::size_t page_idx, fz_context *ctx, fz_document *doc) {
+PdfRenderer::getOrLoadDisplayList(std::size_t page_idx, fz_context *ctx, fz_document *doc) {
   std::lock_guard lock(display_list_mutex_);
 
   if (auto *cached = display_list_cache_.get(page_idx))
@@ -74,7 +74,7 @@ PDFRenderer::getOrLoadDisplayList(std::size_t page_idx, fz_context *ctx, fz_docu
 }
 
 fz_display_list *
-PDFRenderer::getPageDisplayList(std::size_t page_idx, fz_context *ctx, fz_document *doc) const {
+PdfRenderer::getPageDisplayList(std::size_t page_idx, fz_context *ctx, fz_document *doc) const {
   fz_page *page = nullptr;
   fz_display_list *list = nullptr;
   fz_device *dev = nullptr;
@@ -104,7 +104,7 @@ PDFRenderer::getPageDisplayList(std::size_t page_idx, fz_context *ctx, fz_docume
   return list;
 }
 
-fz_pixmap *PDFRenderer::getPixmapFromDisplayList(
+fz_pixmap *PdfRenderer::getPixmapFromDisplayList(
     fz_context *ctx, fz_display_list *list, float zoom, int rot
 ) const {
   fz_matrix ctm = fz_scale(zoom, zoom);
@@ -140,7 +140,7 @@ fz_pixmap *PDFRenderer::getPixmapFromDisplayList(
   return pix;
 }
 
-void PDFRenderer::rastarizeToBitmap(
+void PdfRenderer::rastarizeToBitmap(
     fz_context *ctx, fz_pixmap *pix, std::vector<uint8_t> &rgba, sf::Image &image
 ) const {
   const int width = fz_pixmap_width(ctx, pix);

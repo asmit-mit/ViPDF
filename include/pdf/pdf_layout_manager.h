@@ -8,7 +8,7 @@
 
 namespace pdf {
 
-class PDFLayoutManager {
+class PdfLayoutManager {
 public:
   enum class Mode {
     Scrolling,
@@ -16,7 +16,7 @@ public:
   };
 
 public:
-  PDFLayoutManager(core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages);
+  PdfLayoutManager(core::RenderScheduler &scheduler, std::vector<ui::PageView> &pages);
 
   void setLayoutMode(Mode mode);
   void setAnchorPage(std::size_t idx);

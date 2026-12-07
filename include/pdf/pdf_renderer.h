@@ -10,23 +10,23 @@
 
 namespace pdf {
 
-struct PDFRenderKey {
+struct PdfRenderKey {
   std::size_t page_idx;
   float zoom;
   int rotate;
   bool recolor;
 
-  PDFRenderKey(std::size_t page_idx, float zoom, int rotate, bool recolor)
+  PdfRenderKey(std::size_t page_idx, float zoom, int rotate, bool recolor)
       : page_idx(page_idx), zoom(zoom), rotate(rotate), recolor(recolor) {}
 
-  bool operator==(const PDFRenderKey &other) const noexcept {
+  bool operator==(const PdfRenderKey &other) const noexcept {
     return page_idx == other.page_idx && zoom == other.zoom && rotate == other.rotate &&
            recolor == other.recolor;
   }
 };
 
-struct PDFRenderKeyHash {
-  std::size_t operator()(const PDFRenderKey &key) const noexcept {
+struct PdfRenderKeyHash {
+  std::size_t operator()(const PdfRenderKey &key) const noexcept {
     std::size_t seed = 0;
 
     auto hashCombine = [&seed](std::size_t value) {
@@ -44,7 +44,7 @@ struct PDFRenderKeyHash {
 
 struct FzRectKey {
   fz_rect bounds;
-  PDFRenderKey key;
+  PdfRenderKey key;
 
   bool operator==(const FzRectKey &other) const noexcept {
     return (bounds.x1 - bounds.x0) == (other.bounds.x1 - other.bounds.x0) &&
@@ -94,18 +94,18 @@ struct FzDisplayListDeleter {
 
 using FzDisplayList = std::shared_ptr<fz_display_list>;
 
-class PDFRenderer {
+class PdfRenderer {
 public:
-  explicit PDFRenderer(FzContextPtr ctx, int32_t recolor_dark, int32_t recolor_light);
+  explicit PdfRenderer(FzContextPtr ctx, int32_t recolor_dark, int32_t recolor_light);
 
   void render(
       fz_context *ctx,
       fz_document *doc,
-      const PDFRenderKey &key,
+      const PdfRenderKey &key,
       std::vector<uint8_t> &rgba,
       sf::Image &image
   );
-  sf::Vector2u getPageSize(const fz_rect &bounds, const PDFRenderKey &key);
+  sf::Vector2u getPageSize(const fz_rect &bounds, const PdfRenderKey &key);
   void invalidatePage(std::size_t page_idx);
   void clearCache();
 

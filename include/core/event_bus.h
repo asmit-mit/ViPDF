@@ -1,9 +1,12 @@
 #pragma once
+
 #include <any>
 #include <cstddef>
 #include <cstdint>
+#include <cxxabi.h>
 #include <functional>
 #include <mutex>
+#include <print>
 #include <queue>
 #include <type_traits>
 #include <typeindex>
@@ -23,6 +26,8 @@ struct Events {
     SetPdfEditMark,
     SetPdfSearchState,
     SetPendingKeys,
+    OpenContextMenu,
+    ContextMenuAction,
   };
 
   enum class Dialog {
@@ -66,8 +71,6 @@ class EventBus {
 public:
   template <typename Event> using Callback = std::function<void(const Event &)>;
 
-  // Event is given explicitly, Topic (any enum) is deduced:
-  //   bus.subscribe<int>(Events::Cmd::cmd1, [](const int &v) {...});
   template <typename Event, typename Topic> void subscribe(Topic topic, Callback<Event> callback) {
     listeners_[TopicKey::of(topic)][typeid(Event)].push_back([callback](const std::any &event) {
       callback(std::any_cast<const Event &>(event));
@@ -105,7 +108,6 @@ public:
 private:
   using Listener = std::function<void(const std::any &)>;
 
-  // Identifies a topic as (which enum type, which value)
   struct TopicKey {
     std::type_index enum_type;
     std::uint64_t value;

@@ -25,13 +25,13 @@ struct OutlineEntry {
       : index(std::move(index)), title(std::move(title)), page(page) {}
 };
 
-class PDFDocument {
+class PdfDocument {
 public:
-  PDFDocument();
-  ~PDFDocument();
+  PdfDocument();
+  ~PdfDocument();
 
-  PDFDocument(const PDFDocument &) = delete;
-  PDFDocument &operator=(const PDFDocument &) = delete;
+  PdfDocument(const PdfDocument &) = delete;
+  PdfDocument &operator=(const PdfDocument &) = delete;
 
   void openDocument(const std::string &filepath);
   bool authenticate(const std::string &password);
@@ -39,17 +39,17 @@ public:
   void reloadDocument();
 
   std::string &getFilePath();
-  PDFPage &getPage(std::size_t page_idx);
+  PdfPage &getPage(std::size_t page_idx);
   std::vector<fz_rect> searchPage(std::size_t page_idx, const std::string &needle);
   const std::vector<fz_quad> *getSelectionBoxesFromPage(
       std::size_t page_idx,
-      PDFSelectionDirection direction,
+      PdfSelectionDirection direction,
       const std::optional<sf::Vector2f> &mouse_pos1 = std::nullopt,
       const std::optional<sf::Vector2f> &mouse_pos2 = std::nullopt
   );
   std::string copySelectionFromPage(
       std::size_t page_idx,
-      PDFSelectionDirection direction,
+      PdfSelectionDirection direction,
       const std::optional<sf::Vector2f> &mouse_pos1 = std::nullopt,
       const std::optional<sf::Vector2f> &mouse_pos2 = std::nullopt
   );
@@ -70,6 +70,8 @@ public:
       const sf::Color &color
   );
   bool removeAnnotations(std::size_t page_idx, const sf::Vector2f &page_loc);
+  bool mouseInAnnotation(std::size_t page_idx, const sf::Vector2f &page_loc);
+
   void clearSelections();
 
   std::size_t pageWithMaxWidth() const;
@@ -86,7 +88,7 @@ private:
   void loadPages();
   std::optional<std::pair<fz_point, fz_point>> selectionPoints(
       std::size_t page_idx,
-      PDFSelectionDirection direction,
+      PdfSelectionDirection direction,
       const std::optional<sf::Vector2f> &mouse_pos1,
       const std::optional<sf::Vector2f> &mouse_pos2
   ) const;
@@ -111,7 +113,7 @@ private:
   std::string filepath_;
 
   std::vector<OutlineEntry> outline_;
-  std::vector<pdf::PDFPage> pages_;
+  std::vector<pdf::PdfPage> pages_;
 
   std::size_t page_with_max_width_{};
   std::size_t page_count_{};
