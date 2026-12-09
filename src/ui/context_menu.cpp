@@ -2,7 +2,6 @@
 
 #include "ui/ui_elements.h"
 #include "utils/general.h"
-#include <print>
 
 namespace ui {
 
@@ -104,26 +103,22 @@ void ContextMenu::handleEvent(const sf::Event &event) {
         marker_background_.setSize(buttons_[hovered_].rect.size);
         draw_flag_ = true;
 
-        // apply only once both style and color are chosen
         if (picked_style_ && picked_color_) {
           const AnnotatePayload payload{context_type_, *picked_style_, *picked_color_};
           close();
           event_bus_.emit(core::Events::UI::ContextMenuAction, payload);
         }
-        return; // otherwise stay open
+        return;
       }
 
-      // copy / remove actions close the menu
       close();
       event_bus_.emit(core::Events::UI::ContextMenuAction, action);
       return;
     }
 
-    // clicking inside the menu but not on a button (padding, separator) keeps it open
     if (pressed->button == sf::Mouse::Button::Left && background_.getGlobalBounds().contains(mouse))
       return;
 
-    // outside click or any right/middle click dismisses
     close();
   }
 }
@@ -169,8 +164,9 @@ void ContextMenu::draw(sf::RenderTarget &window) const {
   }
 }
 
-void ContextMenu::onResize(const sf::Vector2f &) {
+void ContextMenu::onResize(const sf::Vector2f &size) {
   close();
+  window_size_ = size;
 }
 
 void ContextMenu::resetPicks() {
@@ -186,34 +182,49 @@ void ContextMenu::close() {
   event_bus_.emit(core::Events::UI::SetFocus, ui::UIElements::PdfView);
 }
 
+void ContextMenu::addButton(Action a, float x, float y, float w, float h) {
+  buttons_.push_back({a, sf::FloatRect({x, y}, {w, h})});
+}
+
+void ContextMenu::leftAlignText(sf::Text &text, float y, float h) const {
+  const sf::FloatRect b = text.getLocalBounds();
+  text.setPosition(
+      {pos_.x + OUTER_PADDING_ - b.position.x, y + (h - b.size.y) / 2.f - b.position.y}
+  );
+}
+
+void ContextMenu::centerAlignText(sf::Text &text, float x, float y, float w, float h) const {
+  const sf::FloatRect b = text.getLocalBounds();
+  text.setPosition(
+      {x + (w - b.size.x) / 2.f - b.position.x, y + (h - b.size.y) / 2.f - b.position.y}
+  );
+}
+
+bool ContextMenu::isStyle(Action a) const {
+  return a == Action::Highlight || a == Action::Strikethrough || a == Action::Underline;
+}
+
+bool ContextMenu::isColor(Action a) const {
+  return a >= Action::Color1 && a <= Action::Color5;
+}
+
 void ContextMenu::layout() {
-  const float pad_x = OUTER_PADDING_;
   const float pad_y = OUTER_PADDING_ / 2.f;
   const float sep_gap = OUTER_PADDING_ / 4.f;
-  const float inner_w = menu_width_ - 2.f * pad_x;
+  const float inner_w = menu_width_ - 2.f * OUTER_PADDING_;
+
+  if (pos_.x + menu_width_ > window_size_.x)
+    pos_.x -= menu_width_;
+
+  if (pos_.y + MAX_HEIGHT_ > window_size_.y - utils::CMDLINE_HEIGHT)
+    pos_.y -= MAX_HEIGHT_;
 
   background_.setPosition(pos_);
   buttons_.clear();
   hovered_ = -1;
   resetPicks();
 
-  auto addButton = [&](Action a, float x, float y, float w, float h) {
-    buttons_.push_back({a, sf::FloatRect({x, y}, {w, h})});
-  };
-
-  auto centerText = [](sf::Text &text, float x, float y, float w, float h) {
-    const sf::FloatRect b = text.getLocalBounds();
-    text.setPosition(
-        {x + (w - b.size.x) / 2.f - b.position.x, y + (h - b.size.y) / 2.f - b.position.y}
-    );
-  };
-
-  auto leftText = [&](sf::Text &text, float y, float h) {
-    const sf::FloatRect b = text.getLocalBounds();
-    text.setPosition({pos_.x + pad_x - b.position.x, y + (h - b.size.y) / 2.f - b.position.y});
-  };
-
-  auto placeSeparator = [&](sf::RectangleShape &sep, float &y) {
+  static auto placeSeparator = [&](sf::RectangleShape &sep, float &y) {
     y += sep_gap;
     sep.setPosition({pos_.x, y});
     y += SEPARATOR_HEIGHT_;
@@ -227,14 +238,11 @@ void ContextMenu::layout() {
 
   float y = pos_.y + pad_y;
 
-  // same button, but the action depends on what was right-clicked
-  const Action copy_action = context_type_ == Context::Image
-                                 ? Action::CopyImage
-                                 : (context_type_ == Context::Annotation ? Action::CopyAnnotation
-                                                                         : Action::CopySelection);
+  const Action copy_action = context_type_ == Context::Image ? Action::CopyImage
+                                                             : Action::CopySelection;
   if (has_copy) {
-    leftText(copy_button_text_, y, SECTION_HEIGHT_);
-    addButton(copy_action, pos_.x + pad_x / 2.f, y, inner_w + pad_x, SECTION_HEIGHT_);
+    leftAlignText(copy_button_text_, y, SECTION_HEIGHT_);
+    addButton(copy_action, pos_.x + OUTER_PADDING_ / 2.f, y, inner_w + OUTER_PADDING_, SECTION_HEIGHT_);
     y += SECTION_HEIGHT_;
   }
 
@@ -246,8 +254,8 @@ void ContextMenu::layout() {
         {&highlight_button_text_, &strikethrough_button_text_, &underline_button_text_};
     const Action acts[] = {Action::Highlight, Action::Strikethrough, Action::Underline};
     for (int i = 0; i < 3; ++i) {
-      const float x = pos_.x + pad_x + i * cell_w;
-      centerText(*texts[i], x, y, cell_w, SECTION_HEIGHT_);
+      const float x = pos_.x + OUTER_PADDING_ + i * cell_w;
+      centerAlignText(*texts[i], x, y, cell_w, SECTION_HEIGHT_);
       addButton(acts[i], x, y, cell_w, SECTION_HEIGHT_);
     }
     y += SECTION_HEIGHT_;
@@ -261,7 +269,7 @@ void ContextMenu::layout() {
     const float swatch = SECTION_HEIGHT_ - 10.f;
     const float cell = inner_w / 5.f;
     for (int i = 0; i < 5; ++i) {
-      const float x = pos_.x + pad_x + i * cell;
+      const float x = pos_.x + OUTER_PADDING_ + i * cell;
       swatches[i]->setSize({swatch, swatch});
       swatches[i]->setPosition({x + (cell - swatch) / 2.f, y + (SECTION_HEIGHT_ - swatch) / 2.f});
       addButton(color_acts[i], x, y, cell, SECTION_HEIGHT_);
@@ -271,8 +279,8 @@ void ContextMenu::layout() {
 
   if (has_remove) {
     placeSeparator(separator_3_, y);
-    leftText(remove_annot_button_text_, y, SECTION_HEIGHT_);
-    addButton(Action::RemoveAnnotation, pos_.x + pad_x / 2.f, y, inner_w + pad_x, SECTION_HEIGHT_);
+    leftAlignText(remove_annot_button_text_, y, SECTION_HEIGHT_);
+    addButton(Action::RemoveAnnotation, pos_.x + OUTER_PADDING_ / 2.f, y, inner_w + OUTER_PADDING_, SECTION_HEIGHT_);
     y += SECTION_HEIGHT_;
   }
 

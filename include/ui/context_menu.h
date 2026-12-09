@@ -24,7 +24,6 @@ public:
   enum class Action : int {
     CopySelection,
     CopyImage,
-    CopyAnnotation,
     Highlight,
     Strikethrough,
     Underline,
@@ -46,10 +45,6 @@ public:
   void handleEvent(const sf::Event &event) override;
   void onResize(const sf::Vector2f &size);
 
-  bool isVisible() const {
-    return visible_;
-  }
-
 private:
   struct Button {
     Action action;
@@ -62,12 +57,12 @@ private:
   void resetPicks();
   void close();
 
-  static bool isStyle(Action a) {
-    return a == Action::Highlight || a == Action::Strikethrough || a == Action::Underline;
-  }
-  static bool isColor(Action a) {
-    return a >= Action::Color1 && a <= Action::Color5;
-  }
+  void addButton(Action a, float x, float y, float w, float h);
+  void leftAlignText(sf::Text &text, float y, float h) const;
+  void centerAlignText(sf::Text &text, float x, float y, float w, float h) const;
+
+  bool isStyle(Action a) const;
+  bool isColor(Action a) const;
 
 private:
   core::EventBus &event_bus_;
@@ -92,6 +87,7 @@ private:
   sf::Text underline_button_text_;
   sf::Text remove_annot_button_text_;
 
+  sf::Vector2f window_size_{};
   sf::Vector2f pos_{};
   Context context_type_{Context::Image};
 
@@ -107,6 +103,9 @@ private:
   static constexpr float OUTER_PADDING_{12.f};
   static constexpr float SECTION_HEIGHT_{30.f};
   static constexpr float SEPARATOR_HEIGHT_{utils::OUTLINE_THICKNESS / 2.f};
+  static constexpr float MAX_HEIGHT_{
+      3 * SECTION_HEIGHT_ + 2 * SEPARATOR_HEIGHT_ + 2 * OUTER_PADDING_
+  };
 };
 
 } // namespace ui
